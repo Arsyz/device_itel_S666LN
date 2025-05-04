@@ -7,6 +7,10 @@
 #include "Vibrator.h"
 
 #include <android-base/logging.h>
+<<<<<<< HEAD
+=======
+#include <android-base/properties.h>
+>>>>>>> 352faf8 (S666LN: Import Mediatek OSS Vibrator AIDL HAL)
 #include <fstream>
 
 namespace aidl {
@@ -15,10 +19,13 @@ namespace hardware {
 namespace vibrator {
 
 ndk::ScopedAStatus Vibrator::setNode(const std::string path, const int32_t value) {
+<<<<<<< HEAD
     return setNode(path, std::to_string(value));
 }
 
 ndk::ScopedAStatus Vibrator::setNode(const std::string path, const std::string value) {
+=======
+>>>>>>> 352faf8 (S666LN: Import Mediatek OSS Vibrator AIDL HAL)
     std::ofstream file(path);
 
     if (!file.is_open()) {
@@ -31,6 +38,7 @@ ndk::ScopedAStatus Vibrator::setNode(const std::string path, const std::string v
     return ndk::ScopedAStatus::ok();
 }
 
+<<<<<<< HEAD
 ndk::ScopedAStatus Vibrator::play(const std::array<int32_t, 2>& waves) {
     ndk::ScopedAStatus status;
 
@@ -63,6 +71,11 @@ ndk::ScopedAStatus Vibrator::activate(int32_t timeoutMs) {
             break;
     }
 
+=======
+ndk::ScopedAStatus Vibrator::activate(const int32_t timeoutMs) {
+    ndk::ScopedAStatus status;
+
+>>>>>>> 352faf8 (S666LN: Import Mediatek OSS Vibrator AIDL HAL)
     /* timeoutMs under 1 = turn off vibrator */
     if (timeoutMs < 1) {
         return off();
@@ -85,8 +98,30 @@ bool Vibrator::exists(const std::string path) {
     std::ofstream file(path);
     return file.is_open();
 }
+<<<<<<< HEAD
 #endif
 
+=======
+
+int Vibrator::getNode(const std::string path, const int fallback) {
+    std::ifstream file(path);
+    int value;
+
+    if (!file.is_open()) {
+        LOG(ERROR) << "failed to read from " << path.c_str();
+        return fallback;
+    }
+
+    file >> value;
+    return value;
+}
+#endif
+
+int Vibrator::getIntProperty(const std::string& key, const int fallback) {
+    return ::android::base::GetIntProperty(kVibratorPropPrefix + key, fallback);
+}
+
+>>>>>>> 352faf8 (S666LN: Import Mediatek OSS Vibrator AIDL HAL)
 }  // namespace vibrator
 }  // namespace hardware
 }  // namespace android
