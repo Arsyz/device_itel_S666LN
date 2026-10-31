@@ -41,7 +41,37 @@ echo "== wpa_supplicant: ${p}"
 if curl -fsSL "https://raw.githubusercontent.com/KimelaZX/patches/sixteen/external/wpa_supplicant_8/${p}" -o "/tmp/${p}"; then
     if git apply --check "/tmp/${p}" 2>/dev/null; then
         git apply "/tmp/${p}" && echo "   OK: applied"
+    elif git apply --check --reverse "/tmp/${p}" 2>/dev/null; then
+        echo "   OK: sudah ter-apply"
     else
         echo "   WARN: tidak apply bersih, lewati (opsional)"
     fi
 fi
+
+# ---------------------------------------------------------------------------
+# String verity di ramdisk recovery.
+#
+# Android 15+ meng-hardcode "avb.1.recovery=1" (awalnya
+# "dm-verity device corrupted"). LK yang di-patch fenrir memakai jenis ramdisk
+# ini untuk memutuskan alur boot; kalau string-nya tidak cocok, device bisa
+# berhenti dengan "dm-verity corrupt" setelah sideload ROM baru.
+#
+# Patch 0001 hanya menyentuh libfs_avb di system/core (nama file libfs_avb.cpp
+# di source danYAAP), jadi bagian ini yang memastikan stringnya ada.
+# ---------------------------------------------------------------------------
+RAMDISK_BOOT_CPP="${TOP}/system/core/fs_mgr/libfs_avb/fs_avb.cpp"
+
+if [ -f "${RAMDISK_BOOT_CPP}" ]; then
+    echo "== cek string verity di ${RAMDISK_BOOT_CPP}"
+    if grep -q 'avb\.1\.recovery=1' "${RAMDISK_BOOT_CPP}"; then
+        echo "   OK: string avb.1.recovery=1 sudah ada"
+    elif grep -q 'dm-verity device corrupted' "${RAMDISK_BOOT_CPP}"; then
+        sed -i 's/dm-verity device corrupted/avb.1.recovery=1/' "${RAMDISK_BOOT_CPP}"
+        echo "   OK: diganti ke avb.1.recovery=1"
+    else
+        echo "   NOTE: string tidak ditemukan, versi source mungkin berbeda - lewati."
+    fi
+else
+    echo "== cek string verity: ${RAMDISK_BOOT_CPP} tidak ada, lewati"
+fi
+

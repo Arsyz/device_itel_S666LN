@@ -116,6 +116,30 @@ if [ -f "${_danyaap_top}/device/itel/S666LN/build.sh" ]; then
     . "${_danyaap_top}/device/itel/S666LN/build.sh"
 fi
 
+# ---------------------------------------------------------------------------
+# Patch fenrir (LK yang di-patch) + WPA3: sekarang OTOMATIS tiap envsetup,
+# seperti vendorsetup.sh.lineage, tapi memakai "git apply" yang dicek dulu
+# sehingga system/core tidak pernah tertinggal setengah ter-patch.
+#
+# Kalau device masih "dm-verity corrupt" / AVB merah setelah flash, cek
+# "danYAAP: fenrir" di output envsetup: patch harus berstatus OK.
+# ---------------------------------------------------------------------------
+if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
+   [ -f "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" ]; then
+    bash "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" | \
+        sed 's/^/danYAAP: fenrir /'
+fi
+
+# Patch 0002 fastbootd butuh flag soong "fastbootd:bypass_lock_state",
+# kalau tidak fastbootd akan tetap melaporkan status bootloader terkunci.
+if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
+   grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
+   ! grep -q 'bypass_lock_state' "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk" 2>/dev/null; then
+    printf '\n# fenrir: fastbootd selalu melaporkan unlocked (patch system/core 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
+        >> "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk"
+    echo "danYAAP: fenrir fastbootd bypass_lock_state ditambahkan ke BoardConfig.mk"
+fi
+
 unset -f _danyaap_need 2>/dev/null
 unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
 unset _danyaap_missing _danyaap_dep _danyaap_path _danyaap_file
