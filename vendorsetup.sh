@@ -12,7 +12,8 @@
 #   Helper tambahan:
 #     danyaap_build          build + OTA zip (lihat build.sh)
 #     apply_changes.sh       clone/siapkan dependensi di luar envsetup
-#     apply_fenrir_patches.sh  patch LK fenrir (opsional, kalau tidak boot)
+#     apply_fenrir_patches.sh  patch LK fenrir, dijalankan otomatis di bawah
+#                              (DANYAAP_SKIP_FENRIR=1 untuk mematikan)
 
 # ---------------------------------------------------------------------------
 # Local workarounds for the danYAAP source tree.

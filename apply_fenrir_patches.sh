@@ -51,13 +51,14 @@ fi
 # ---------------------------------------------------------------------------
 # String verity di ramdisk recovery.
 #
-# Android 15+ meng-hardcode "avb.1.recovery=1" (awalnya
-# "dm-verity device corrupted"). LK yang di-patch fenrir memakai jenis ramdisk
-# ini untuk memutuskan alur boot; kalau string-nya tidak cocok, device bisa
-# berhenti dengan "dm-verity corrupt" setelah sideload ROM baru.
+# Android 15+ memakai string AVB untuk memutuskan alur boot recovery
+# (sebelumnya "dm-verity device corrupted"). LK yang di-patch fenrir membaca
+# string ini; kalau nilainya tidak sesuai, device bisa berhenti dengan
+# "dm-verity corrupt" setelah sideload ROM baru.
 #
-# Patch 0001 hanya menyentuh libfs_avb di system/core (nama file libfs_avb.cpp
-# di source danYAAP), jadi bagian ini yang memastikan stringnya ada.
+# Patch 0001 di atas hanya mengubah fs_mgr/libfs_avb/util.cpp
+# (IsDeviceUnlocked), jadi bagian ini yang memastikan stringnya ada di
+# sumber yang membangun ramdisk recovery.
 # ---------------------------------------------------------------------------
 RAMDISK_BOOT_CPP="${TOP}/system/core/fs_mgr/libfs_avb/fs_avb.cpp"
 
