@@ -1,7 +1,8 @@
-# Shebang intentionally missing - do not run as a script
+# Shebang intentionally missing - do not run as a script, this file is sourced
+# by build/envsetup.sh
 #
 # danYAAP build:
-#   Every S666LN dependency is now pulled by repo through
+#   Every S666LN dependency is pulled by repo through
 #   .repo/local_manifests/S666LN.xml. Cloning trees here would collide with
 #   repo-managed paths (hardware/mediatek, device/mediatek/sepolicy_vndr) and
 #   slow down every ". build/envsetup.sh".
@@ -12,3 +13,31 @@
 #   Patches that may still be required (fenrir-patched LK) live in
 #   apply_fenrir_patches.sh - run it once after repo sync if the build does not
 #   boot past the bootloader.
+
+# ---------------------------------------------------------------------------
+# Local workarounds for the danYAAP source tree.
+# They are idempotent, so they also run safely after another "repo sync".
+# ---------------------------------------------------------------------------
+
+_danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+
+# yaap/hardware_interfaces@seventeen, commit ca36b742 ("audio: Allow opting out
+# of speaker_layout_channel_mask field") writes the select case as a *string*
+# key ("true"), while device.mk sets the variable with soong_config_set_bool.
+# Soong refuses the mix:
+#
+#   error: hardware/interfaces/audio/common/all-versions/default/Android.bp:
+#   ... cflags: Expected all branches of a select on condition
+#   soong_config_variable("android_hardware_audio",
+#   "skip_speaker_layout_channel_mask_field") to have type bool, found string
+#
+# LineageOS upstream uses the unquoted bool key `true:` for the same variable,
+# so restore the bool key here.
+_danyaap_audio_bp="${_danyaap_top}/hardware/interfaces/audio/common/all-versions/default/Android.bp"
+if [ -f "${_danyaap_audio_bp}" ] && \
+   grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${_danyaap_audio_bp}"; then
+    sed -i '/SkipSpeakerLayoutChannelMaskField/ s/^\([[:space:]]*\)"true":/\1true:/' "${_danyaap_audio_bp}"
+    echo "danYAAP: patched ${_danyaap_audio_bp} (string select key -> bool select key)"
+fi
+
+unset _danyaap_top _danyaap_audio_bp
