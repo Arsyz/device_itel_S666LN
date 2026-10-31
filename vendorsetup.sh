@@ -40,4 +40,22 @@ if [ -f "${_danyaap_audio_bp}" ] && \
     echo "danYAAP: patched ${_danyaap_audio_bp} (string select key -> bool select key)"
 fi
 
-unset _danyaap_top _danyaap_audio_bp
+# hardware/millennium/vndk defines libbinder-v32 as a 64-bit-only prebuilt, and
+# hardware/lineage/compat (danYAAP fork) defines the same module for both ABIs.
+# The two libbinder-v32.so files are byte-identical, and kati refuses the
+# duplicate:
+#
+#   error: hardware/millennium/vndk:
+#   MODULE.TARGET.SHARED_LIBRARIES.libbinder-v32 already defined by
+#   hardware/lineage/compat.
+#
+# Keep compat's copy (arm + arm64) and rename the redundant millennium module so
+# that it no longer collides.
+_danyaap_mill_vndk_bp="${_danyaap_top}/hardware/millennium/vndk/Android.bp"
+if [ -f "${_danyaap_mill_vndk_bp}" ] && \
+   grep -q '^[[:space:]]*name: "libbinder-v32",' "${_danyaap_mill_vndk_bp}"; then
+    sed -i 's/^\([[:space:]]*name: \)"libbinder-v32",/\1"libbinder-v32-millennium",/' "${_danyaap_mill_vndk_bp}"
+    echo "danYAAP: renamed duplicate libbinder-v32 in hardware/millennium/vndk"
+fi
+
+unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
