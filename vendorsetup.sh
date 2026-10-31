@@ -58,4 +58,32 @@ if [ -f "${_danyaap_mill_vndk_bp}" ] && \
     echo "danYAAP: renamed duplicate libbinder-v32 in hardware/millennium/vndk"
 fi
 
+# ---------------------------------------------------------------------------
+# Cek dependensi hasil clone manual (pengganti "git clone" milik
+# vendorsetup.sh lama). Kalau ada yang hilang, envsetup tetap jalan, build
+# yang nanti berhenti dengan error "file not found" - pesan di bawah ini yang
+# memberi tahu penyebabnya.
+# ---------------------------------------------------------------------------
+_danyaap_missing=""
+for _danyaap_dep in \
+    "device/itel/S666LN-kernel:dtbo.img" \
+    "device/millennium/common-kernel:chihiro/Image.gz" \
+    "vendor/itel/S666LN:S666LN-vendor.mk" \
+    "vendor/itel/S666LN:BoardConfigVendor.mk" \
+    "hardware/millennium:Android.bp" \
+    "vendor/mediatek/ims:ims.mk" \
+    "device/mediatek/sepolicy_vndr:SEPolicy.mk" \
+    "hardware/mediatek:Android.bp"; do
+    _danyaap_path="${_danyaap_dep%%:*}"
+    _danyaap_file="${_danyaap_dep#*:}"
+    [ -e "${_danyaap_top}/${_danyaap_path}/${_danyaap_file}" ] || \
+        _danyaap_missing="${_danyaap_missing} ${_danyaap_path}"
+done
+if [ -n "${_danyaap_missing}" ]; then
+    echo "danYAAP: PERINGATAN, dependensi belum ada:${_danyaap_missing}"
+    echo "danYAAP: jalankan ./device/itel/S666LN/apply_changes.sh atau pasang"
+    echo "danYAAP: .repo/local_manifests/S666LN.xml lalu repo sync."
+fi
+
 unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
+unset _danyaap_missing _danyaap_dep _danyaap_path _danyaap_file
