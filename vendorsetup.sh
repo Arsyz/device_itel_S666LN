@@ -2,17 +2,17 @@
 # by build/envsetup.sh
 #
 # danYAAP build:
-#   Every S666LN dependency is pulled by repo through
-#   .repo/local_manifests/S666LN.xml. Cloning trees here would collide with
-#   repo-managed paths (hardware/mediatek, device/mediatek/sepolicy_vndr) and
-#   slow down every ". build/envsetup.sh".
+#   Dependensi S666LN (kernel prebuilt, MCK, blobs, hardware/millennium,
+#   vendor/mediatek/ims) di-clone otomatis di bawah kalau belum ada.
+#   hardware/mediatek dan device/mediatek/sepolicy_vndr TIDAK di-clone karena
+#   dikelola manifest danYAAP lewat repo sync.
 #
-#   The original LineageOS workflow (git clone + patch) is kept in
-#   vendorsetup.sh.lineage for reference.
+#   Versi LineageOS asli (git clone + patch) disimpan di vendorsetup.sh.lineage.
 #
-#   Patches that may still be required (fenrir-patched LK) live in
-#   apply_fenrir_patches.sh - run it once after repo sync if the build does not
-#   boot past the bootloader.
+#   Helper tambahan:
+#     danyaap_build          build + OTA zip (lihat build.sh)
+#     apply_changes.sh       clone/siapkan dependensi di luar envsetup
+#     apply_fenrir_patches.sh  patch LK fenrir (opsional, kalau tidak boot)
 
 # ---------------------------------------------------------------------------
 # Local workarounds for the danYAAP source tree.
@@ -59,11 +59,37 @@ if [ -f "${_danyaap_mill_vndk_bp}" ] && \
 fi
 
 # ---------------------------------------------------------------------------
-# Cek dependensi hasil clone manual (pengganti "git clone" milik
-# vendorsetup.sh lama). Kalau ada yang hilang, envsetup tetap jalan, build
-# yang nanti berhenti dengan error "file not found" - pesan di bawah ini yang
-# memberi tahu penyebabnya.
+# Clone otomatis dependensi yang belum ada (setara git clone di
+# vendorsetup.sh.lineage), supaya ". build/envsetup.sh" selalu menyiapkan
+# kernel, blobs, dan hardware tree sendiri.
+#
+# Hanya dilakukan kalau benar-benar kosong/tidak ada: folder yang sudah lengkap
+# dilewati, dan hardware/mediatek + device/mediatek/sepolicy_vndr tidak pernah
+# di-clone karena dikelola manifest danYAAP (repo sync).
 # ---------------------------------------------------------------------------
+
+# _danyaap_need <path> <file-pengecek> <branch> <url>
+_danyaap_need() {
+    local path="$1" file="$2" branch="$3" url="$4"
+    [ -e "${_danyaap_top}/${path}/${file}" ] && return 0
+    if [ -d "${_danyaap_top}/${path}" ] && [ -n "$(ls -A "${_danyaap_top}/${path}" 2>/dev/null)" ]; then
+        echo "danYAAP: ${path} ada tapi tidak lengkap (${file} hilang)"
+        return 1
+    fi
+    echo "danYAAP: cloning ${path} (${branch})"
+    ( cd "${_danyaap_top}" && mkdir -p "${path}" && rmdir "${path}" 2>/dev/null
+      git clone -b "${branch}" "${url}" "${path}" >/dev/null 2>&1 ) || {
+        echo "danYAAP: GAGAL clone ${path} - cek akses: gh auth login && gh auth setup-git"
+        return 1
+    }
+}
+
+_danyaap_need "device/itel/S666LN-kernel"        dtbo.img          sixteen       "https://github.com/KimelaZX/device_itel_S666LN-kernel"
+_danyaap_need "device/millennium/common-kernel"  chihiro/Image.gz  seventeen     "https://github.com/MillenniumOSS/android_device_millennium_common-kernel"
+_danyaap_need "vendor/itel/S666LN"               S666LN-vendor.mk  lineage-24.0  "https://github.com/TatankSutarman/vendor_itel_S666LN"
+_danyaap_need "hardware/millennium"              Android.bp        seventeen     "https://github.com/MillenniumOSS/android_hardware_millennium"
+_danyaap_need "vendor/mediatek/ims"              ims.mk            seventeen     "https://github.com/MillenniumOSS/android_vendor_mediatek_ims"
+
 _danyaap_missing=""
 for _danyaap_dep in \
     "device/itel/S666LN-kernel:dtbo.img" \
@@ -85,5 +111,11 @@ if [ -n "${_danyaap_missing}" ]; then
     echo "danYAAP: .repo/local_manifests/S666LN.xml lalu repo sync."
 fi
 
+# Helper build (tambahkan target ota supaya zip ROM benar-benar dibuat).
+if [ -f "${_danyaap_top}/device/itel/S666LN/build.sh" ]; then
+    . "${_danyaap_top}/device/itel/S666LN/build.sh"
+fi
+
+unset -f _danyaap_need 2>/dev/null
 unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
 unset _danyaap_missing _danyaap_dep _danyaap_path _danyaap_file
