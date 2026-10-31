@@ -31,6 +31,9 @@ type sysfs_OTG_STATE_file, fs_type, sysfs_type;
 type sysfs_OTG_CTL_file, fs_type, sysfs_type;
 
 # Power
+# sysfs_aichg_file dipakai lineage health HAL (charging control / bypass).
+# HAL itu tidak ada di danYAAP, tapi charger_vendor/battery service memakai
+# path yang sama untuk sysfs, jadi tipe-nya tetap dipertahankan.
 type sysfs_aichg_file, fs_type, sysfs_type;
 
 # Torch
