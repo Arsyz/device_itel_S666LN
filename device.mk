@@ -273,8 +273,11 @@ PRODUCT_PACKAGES += \
     android.hardware.lights-service.millennium
 
 # Lineage Health
-PRODUCT_PACKAGES += \
-    vendor.lineage.health-service.default
+# danYAAP does not ship hardware/lineage/interfaces/health, so the health HAL
+# (charging control / bypass) is not available on this ROM yet. Re-add it once
+# hardware/lineage/interfaces includes the health module.
+#PRODUCT_PACKAGES += \
+#    vendor.lineage.health-service.default
 
 # Linker config
 PRODUCT_VENDOR_LINKER_CONFIG_FRAGMENTS += \
