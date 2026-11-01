@@ -78,11 +78,15 @@ _danyaap_need() {
         return 1
     fi
     echo "danYAAP: cloning ${path} (${branch})"
-    ( cd "${_danyaap_top}" && mkdir -p "${path}" && rmdir "${path}" 2>/dev/null
-      git clone -b "${branch}" "${url}" "${path}" >/dev/null 2>&1 ) || {
-        echo "danYAAP: GAGAL clone ${path} - cek akses: gh auth login && gh auth setup-git"
-        return 1
-    }
+    local log
+    log="$(cd "${_danyaap_top}" && mkdir -p "${path}" && rmdir "${path}" 2>/dev/null
+           git clone -b "${branch}" "${url}" "${path}" 2>&1)"
+    if [ -e "${_danyaap_top}/${path}/${file}" ]; then
+        return 0
+    fi
+    echo "danYAAP: GAGAL clone ${path}"
+    printf '%s\n' "${log}" | grep -Ei 'fatal|error|denied|not found' | head -n 3 | sed 's/^/danYAAP:   /'
+    return 1
 }
 
 _danyaap_need "device/itel/S666LN-kernel"        dtbo.img          sixteen       "https://github.com/KimelaZX/device_itel_S666LN-kernel"
@@ -91,26 +95,43 @@ _danyaap_need "vendor/itel/S666LN"               S666LN-vendor.mk  lineage-24.0 
 _danyaap_need "hardware/millennium"              Android.bp        seventeen     "https://github.com/MillenniumOSS/android_hardware_millennium"
 _danyaap_need "vendor/mediatek/ims"              ims.mk            seventeen     "https://github.com/MillenniumOSS/android_vendor_mediatek_ims"
 
-_danyaap_missing=""
+# Millennium common kernel: kalau clone normal gagal (misal LFS), coba tanpa
+# blob LFS supaya kernel-headers tetap lengkap.
+if [ ! -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ]; then
+    echo "danYAAP: ulangi clone common-kernel tanpa filter LFS"
+    ( cd "${_danyaap_top}/device" && rm -rf millennium/common-kernel
+      git -c filter.lfs.smudge= -c filter.lfs.required=false \
+          clone -b seventeen https://github.com/MillenniumOSS/android_device_millennium_common-kernel \
+          millennium/common-kernel > /dev/null 2>&1 )
+    [ -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ] && \
+        echo "danYAAP: common-kernel OK"
+fi
+
+# Cek ulang: tree kosong dibiarkan, tapi dilaporkan dengan jelas.
 for _danyaap_dep in \
     "device/itel/S666LN-kernel:dtbo.img" \
     "device/millennium/common-kernel:chihiro/Image.gz" \
     "vendor/itel/S666LN:S666LN-vendor.mk" \
-    "vendor/itel/S666LN:BoardConfigVendor.mk" \
     "hardware/millennium:Android.bp" \
-    "vendor/mediatek/ims:ims.mk" \
+    "vendor/mediatek/ims:ims.mk"; do
+    _danyaap_path="${_danyaap_dep%%:*}"
+    _danyaap_file="${_danyaap_dep#*:}"
+    if [ ! -e "${_danyaap_top}/${_danyaap_path}/${_danyaap_file}" ]; then
+        echo "danYAAP: PERINGATAN ${_danyaap_path} tidak lengkap (${_danyaap_file} hilang)"
+        echo "danYAAP:   coba manual:"
+        echo "danYAAP:   rm -rf ${_danyaap_path} && ./device/itel/S666LN/apply_changes.sh"
+    fi
+done
+
+# Path milik manifest danYAAP (repo sync), hanya dilaporkan.
+for _danyaap_dep in \
     "device/mediatek/sepolicy_vndr:SEPolicy.mk" \
     "hardware/mediatek:Android.bp"; do
     _danyaap_path="${_danyaap_dep%%:*}"
     _danyaap_file="${_danyaap_dep#*:}"
     [ -e "${_danyaap_top}/${_danyaap_path}/${_danyaap_file}" ] || \
-        _danyaap_missing="${_danyaap_missing} ${_danyaap_path}"
+        echo "danYAAP: PERINGATAN ${_danyaap_path} belum ada - jalankan repo sync"
 done
-if [ -n "${_danyaap_missing}" ]; then
-    echo "danYAAP: PERINGATAN, dependensi belum ada:${_danyaap_missing}"
-    echo "danYAAP: jalankan ./device/itel/S666LN/apply_changes.sh atau pasang"
-    echo "danYAAP: .repo/local_manifests/S666LN.xml lalu repo sync."
-fi
 
 # Helper build (tambahkan target ota supaya zip ROM benar-benar dibuat).
 if [ -f "${_danyaap_top}/device/itel/S666LN/build.sh" ]; then
