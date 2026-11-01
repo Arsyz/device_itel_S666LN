@@ -21,6 +21,9 @@ git clone https://github.com/MillenniumOSS/android_vendor_mediatek_ims -b sixtee
 #Clone Millenium Mediatek Sepol
 git clone https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr -b sixteen-qpr2-rebase device/mediatek/sepolicy_vndr
 
+#Clone Dolby Atmos (LunarisDolby)
+git clone https://github.com/Ghosuto/hardware_dolby -b 16 hardware/dolby
+
 
 RET=0
 echo "- Applying WPA3 Patch"

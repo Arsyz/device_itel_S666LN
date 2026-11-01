@@ -76,18 +76,12 @@ PRODUCT_PACKAGES += \
     audioclient-types-aidl-cpp.vendor:64 \
     libaudioroute.vendor:64 \
     libaudiofoundation.vendor:64 \
-    libbundlewrapper:64 \
     libbluetooth_audio_session:64 \
     libaudiopreprocessing:64 \
     libalsautils:64 \
-    libdownmix:64 \
-    libeffectproxy:64 \
     libnbaio_mono:64 \
     libtinycompress:64 \
-    libdynproc:64 \
     libhapticgenerator:64 \
-    libldnhncr:64 \
-    libreverbwrapper:64 \
     libprocessgroup.vendor:64
 
 PRODUCT_PACKAGES += \
@@ -245,6 +239,9 @@ PRODUCT_PACKAGES += \
 # Inherit common MediaTek IMS
 $(call inherit-product, vendor/mediatek/ims/ims.mk)
 
+# Inherit Dolby Atmos (LunarisDolby, software DAP)
+$(call inherit-product, hardware/dolby/dolby.mk)
+
 # Include GSI keys
 $(call inherit-product, $(SRC_TARGET_DIR)/product/developer_gsi_keys.mk)
 
@@ -334,8 +331,7 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_PACKAGES += \
     ApertureOverlay \
-    NcmTetheringOverlay \
-    AudioFX
+    NcmTetheringOverlay
 
 # Permissions
 PRODUCT_COPY_FILES += \
