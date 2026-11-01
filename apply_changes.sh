@@ -24,6 +24,14 @@ butuh() {
         echo "OK       ${path}"
         return 0
     fi
+    if [ -d "${path}/.git" ]; then
+        echo "UPDATE   ${path} (${branch})"
+        ( cd "${path}" && git fetch -q origin "${branch}" && \
+          git checkout -q -B "${branch}" "origin/${branch}" ) || return 1
+        [ -e "${path}/${file}" ] && return 0
+        echo "   WARN: ${path} masih tidak lengkap setelah update."
+        return 1
+    fi
     echo "CLONE    ${path} (${branch})"
     if [ -d "${path}" ] && [ -n "$(ls -A "${path}" 2>/dev/null)" ]; then
         echo "   WARN: ${path} ada tapi kosong/tidak lengkap - dilewati."
@@ -33,6 +41,10 @@ butuh() {
     [ -d "${path}" ] && rmdir "${path}" 2>/dev/null
     mkdir -p "$(dirname "${path}")"
     git clone -b "${branch}" "${url}" "${path}" || return 1
+    [ -e "${path}/${file}" ] || {
+        echo "   WARN: ${path} ter-clone tapi ${file} tidak ada."
+        return 1
+    }
 }
 
 RC=0
@@ -63,6 +75,8 @@ if [ "${RC}" -ne 0 ]; then
     echo "== SELESAI dengan masalah."
     echo "   Kalau ada yang CLONE gagal, repo private butuh auth:"
     echo "     gh auth login && gh auth setup-git"
+    echo "   Cek status tiap dependensi:"
+    echo "     ./device/itel/S666LN/check_deps.sh"
     exit 1
 fi
 echo "== Selesai. Lanjut:"

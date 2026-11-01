@@ -105,27 +105,54 @@ fi
 # vendorsetup.sh.lineage), supaya ". build/envsetup.sh" selalu menyiapkan
 # kernel, blobs, dan hardware tree sendiri.
 #
-# Hanya dilakukan kalau benar-benar kosong/tidak ada: folder yang sudah lengkap
-# dilewati, dan hardware/mediatek + device/mediatek/sepolicy_vndr tidak pernah
-# di-clone karena dikelola manifest danYAAP (repo sync).
+# Aturan:
+#   - folder belum ada / kosong            -> git clone
+#   - folder sudah jadi git repo           -> fetch + checkout branch (self-heal)
+#   - folder ada tapi bukan git repo       -> dilaporkan, tidak dihapus
+#   - hardware/mediatek + device/mediatek/sepolicy_vndr tidak pernah di-clone
+#     karena dikelola manifest danYAAP (repo sync).
 # ---------------------------------------------------------------------------
 
 # _danyaap_need <path> <file-pengecek> <branch> <url>
 _danyaap_need() {
     local path="$1" file="$2" branch="$3" url="$4"
-    [ -e "${_danyaap_top}/${path}/${file}" ] && return 0
-    if [ -d "${_danyaap_top}/${path}" ] && [ -n "$(ls -A "${_danyaap_top}/${path}" 2>/dev/null)" ]; then
-        echo "danYAAP: ${path} ada tapi tidak lengkap (${file} hilang)"
+    local full="${_danyaap_top}/${path}"
+
+    if [ -e "${full}/${file}" ]; then
+        echo "danYAAP: OK       ${path} (${file} ada)"
+        return 0
+    fi
+
+    if [ -d "${full}/.git" ]; then
+        # repo sudah ada tapi isinya belum lengkap -> tarik update
+        echo "danYAAP: update   ${path} (${branch})"
+        local ulog
+        ulog="$( cd "${full}" && git fetch -q origin "${branch}" 2>&1 && \
+                 git checkout -q -B "${branch}" "origin/${branch}" 2>&1 )"
+        if [ -e "${full}/${file}" ]; then
+            echo "danYAAP: OK       ${path} (${file} ada)"
+            return 0
+        fi
+        echo "danYAAP: GAGAL    update ${path}"
+        printf '%s\n' "${ulog}" | grep -Ei 'fatal|error|denied|not found' | head -n 3 | sed 's/^/danYAAP:   /'
         return 1
     fi
-    echo "danYAAP: cloning ${path} (${branch})"
+
+    if [ -d "${full}" ] && [ -n "$(ls -A "${full}" 2>/dev/null)" ]; then
+        echo "danYAAP: GAGAL    ${path} ada tapi bukan git repo (${file} hilang)"
+        echo "danYAAP:   perbaiki manual: rm -rf ${path} && ./device/itel/S666LN/apply_changes.sh"
+        return 1
+    fi
+
+    echo "danYAAP: cloning  ${path} (${branch})"
     local log
     log="$(cd "${_danyaap_top}" && mkdir -p "${path}" && rmdir "${path}" 2>/dev/null
            git clone -b "${branch}" "${url}" "${path}" 2>&1)"
-    if [ -e "${_danyaap_top}/${path}/${file}" ]; then
+    if [ -e "${full}/${file}" ]; then
+        echo "danYAAP: OK       ${path} (${file} ada)"
         return 0
     fi
-    echo "danYAAP: GAGAL clone ${path}"
+    echo "danYAAP: GAGAL    clone ${path}"
     printf '%s\n' "${log}" | grep -Ei 'fatal|error|denied|not found' | head -n 3 | sed 's/^/danYAAP:   /'
     return 1
 }
@@ -145,10 +172,10 @@ if [ ! -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ]; 
           clone -b seventeen https://github.com/MillenniumOSS/android_device_millennium_common-kernel \
           millennium/common-kernel > /dev/null 2>&1 )
     [ -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ] && \
-        echo "danYAAP: common-kernel OK"
+        echo "danYAAP: OK       device/millennium/common-kernel (chihiro/Image.gz ada)"
 fi
 
-# Cek ulang: tree kosong dibiarkan, tapi dilaporkan dengan jelas.
+# Ringkasan status: semua dependensi harus "ada".
 for _danyaap_dep in \
     "device/itel/S666LN-kernel:dtbo.img" \
     "device/millennium/common-kernel:chihiro/Image.gz" \
