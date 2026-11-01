@@ -42,6 +42,7 @@ WITH_DEXPREOPT_DEBUG_INFO := false
 
 # Audio
 BOARD_USES_ALSA_AUDIO := true
+AUDIO_FEATURE_ENABLED_DS2_DOLBY_DAP := true
 
 # Boot image
 BOARD_BOOT_HEADER_VERSION := 4
@@ -234,7 +235,7 @@ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
 	$(CONFIGS_PATH)/vintf/framework_compatibility_matrix.xml \
 	hardware/mediatek/vintf/mediatek_framework_compatibility_matrix.xml
 DEVICE_MANIFEST_FILE += $(CONFIGS_PATH)/vintf/manifest.xml
-DEVICE_MATRIX_FILE := $(CONFIGS_PATH)/vintf/compatibility_matrix.xml
+DEVICE_MATRIX_FILE += $(CONFIGS_PATH)/vintf/compatibility_matrix.xml
 
 # Wi-Fi
 WPA_SUPPLICANT_VERSION := VER_0_8_X
