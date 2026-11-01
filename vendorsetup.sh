@@ -16,6 +16,47 @@
 #                              (DANYAAP_SKIP_FENRIR=1 untuk mematikan)
 
 # ---------------------------------------------------------------------------
+# Bersihkan sisa environment tree lain.
+#
+# Kalau shell ini sebelumnya pernah memakai tree lain (misal ~/lunaris), semua
+# variabel ANDROID_*/OUT/JAVA_HOME/PYTHONPATH masih menunjuk ke sana. Akibatnya
+# "get_clang_version.py" membaca global.go dari tree lama dan envsetup berhenti
+# dengan FileNotFoundError. Satu kali source di shell baru sudah menghapusnya,
+# dan blok ini membuat source berikutnya tidak pernah tercemar lagi.
+# ---------------------------------------------------------------------------
+if [ -n "${ANDROID_BUILD_TOP:-}" ] && [ "${ANDROID_BUILD_TOP}" != "${_danyaap_top}" ]; then
+    echo "danYAAP: membuang environment dari ${ANDROID_BUILD_TOP}"
+    for _danyaap_var in ANDROID_BUILD_TOP ANDROID_PRODUCT_OUT ANDROID_HOST_OUT \
+                        ANDROID_HOST_OUT_TESTCASES ANDROID_TARGET_OUT_TESTCASES \
+                        ANDROID_SOONG_HOST_OUT ANDROID_PYTHONPATH PYTHONPATH \
+                        ANDROID_JAVA_HOME ANDROID_JAVA_TOOLCHAIN JAVA_HOME \
+                        ASAN_SYMBOLIZER_PATH OUT OUT_DIR TARGET_PRODUCT \
+                        TARGET_BUILD_VARIANT TARGET_RELEASE; do
+        unset "${_danyaap_var}"
+    done
+    unset _danyaap_var
+    # PATH masih memuat bin tree lama -> buang entri yang bukan milik danYAAP.
+    # Entri relatif (mis. build/soong/bin) menjadikan PATH relatif terhadap cwd;
+    # jalankan blok ini di dalam lingkup "pushd" sehingga cwd kembali seperti
+    # semula, hanya saja PATH-nya sudah bersih.
+    _danyaap_old="${ANDROID_BUILD_TOP:-}"
+    _danyaap_path=""
+    pushd "${_danyaap_top}" >/dev/null 2>&1 || true
+    _danyaap_ifs="${IFS}"; IFS=':'
+    for _danyaap_entry in ${PATH}; do
+        case "${_danyaap_entry}" in
+            "${_danyaap_old}"*) ;;
+            "") ;;
+            *) _danyaap_path="${_danyaap_path:+${_danyaap_path}:}${_danyaap_entry}" ;;
+        esac
+    done
+    IFS="${_danyaap_ifs}"
+    popd >/dev/null 2>&1 || true
+    export PATH="${_danyaap_path}"
+    unset _danyaap_path _danyaap_ifs _danyaap_entry _danyaap_old
+fi
+
+# ---------------------------------------------------------------------------
 # Local workarounds for the danYAAP source tree.
 # They are idempotent, so they also run safely after another "repo sync".
 # ---------------------------------------------------------------------------
@@ -140,8 +181,9 @@ fi
 
 # ---------------------------------------------------------------------------
 # Patch fenrir (LK yang di-patch) + WPA3: sekarang OTOMATIS tiap envsetup,
-# seperti vendorsetup.sh.lineage, tapi memakai "git apply" yang dicek dulu
-# sehingga system/core tidak pernah tertinggal setengah ter-patch.
+# seperti vendorsetup.sh.lineage, tapi apply_fenrir_patches.sh mencocokkan
+# polanya dulu (system/core danYAAP adalah rebase A17, jadi posisi baris
+# patch MillenniumOSS berbeda).
 #
 # Kalau device masih "dm-verity corrupt" / AVB merah setelah flash, cek
 # "danYAAP: fenrir" di output envsetup: patch harus berstatus OK.
