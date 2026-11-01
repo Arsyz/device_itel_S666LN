@@ -1,26 +1,4 @@
 #!/bin/bash
-#
-# A 1:1 copy of the vendorsetup.sh from the lineage-24.0-rebase branch.
-#
-# It is deliberately identical to the original (plain "git clone" plus
-# "curl | git am", without any check), for the case where you want exactly
-# the original workflow. The danYAAP block at the end can be removed when
-# you want a 100% match.
-#
-# The only thing that is NOT restored: the clone of hardware/mediatek and
-# device/mediatek/sepolicy_vndr. Both paths are owned by the danYAAP
-# manifest through "repo sync", so cloning them by hand always collides.
-#
-# How to install:
-#   cp vendorsetup.sh.v1 device/itel/S666LN/vendorsetup.sh
-#
-# What to keep in mind:
-#   - every ". build/envsetup.sh" runs 5 git clone calls (they fail when the
-#     folder already exists, the errors show up in the envsetup output)
-#   - the patches use "git am": when they fail, "git am --abort" runs, but
-#     the patch is not applied
-#   - the fenrir patch 0002 has no effect without the soong flag
-#     fastbootd:bypass_lock_state, which the danYAAP block adds
 
 #Clone Device Kernel Tree
 git clone -b sixteen https://github.com/KimelaZX/device_itel_S666LN-kernel device/itel/S666LN-kernel
@@ -31,9 +9,9 @@ git clone -b seventeen https://github.com/MillenniumOSS/android_device_millenniu
 #Clone Vendor Tree
 git clone -b lineage-24.0 https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
-# Hardware Mediatek Tree: NOT cloned. This path is owned by the danYAAP
-# manifest through "repo sync". A manual clone here creates a nested git
-# repo that "repo sync" overwrites.
+#Clone Hardware Mediatek Tree
+# NOT cloned on purpose: this path is owned by the danYAAP manifest (repo sync).
+# A manual clone here creates a nested git repo that "repo sync" overwrites.
 # git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
 
 #Clone Hardware Millenium Tree
@@ -42,9 +20,10 @@ git clone https://github.com/MillenniumOSS/android_hardware_millennium -b sevent
 #Clone Millenium IMS Tree
 git clone -b seventeen https://github.com/MillenniumOSS/android_vendor_mediatek_ims vendor/mediatek/ims
 
-# Millenium Mediatek Sepol: NOT cloned, same reason as hardware/mediatek
-# above (the path is owned by the danYAAP manifest).
+#Clone Millenium Mediatek Sepol
+# NOT cloned on purpose, same reason as hardware/mediatek above.
 # git clone -b seventeen https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr device/mediatek/sepolicy_vndr
+
 
 RET=0
 echo "- Applying WPA3 Patch"
@@ -74,40 +53,73 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# danYAAP adjustments that must stay (same content as the danYAAP
-# vendorsetup.sh): the build fixes and the danyaap_build helper.
-#
-# Remove this block when you want a 100% match with lineage-24.0-rebase.
+# danYAAP only
 # ---------------------------------------------------------------------------
+
 _danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
-# hardware/interfaces: select key string -> bool (skip_speaker_layout_channel_mask_field)
-_danyaap_audio_bp="${_danyaap_top}/hardware/interfaces/audio/common/all-versions/default/Android.bp"
-if [ -f "${_danyaap_audio_bp}" ] && \
-   grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${_danyaap_audio_bp}"; then
-    sed -i '/SkipSpeakerLayoutChannelMaskField/ s/^\([[:space:]]*\)"true":/\1true:/' "${_danyaap_audio_bp}"
-    echo "danYAAP: patched ${_danyaap_audio_bp} (string select key -> bool select key)"
+# "git am" above cannot work here: the MillenniumOSS patches target
+# AOSP/BLAM, while the danYAAP system/core is an Android 17 rebase, so the
+# hunk offsets do not match. This script rewrites the same lines by pattern.
+if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
+   [ -f "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" ]; then
+    bash "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" | sed 's/^/- fenrir /'
 fi
 
-# hardware/millennium/vndk: libbinder-v32 duplicates hardware/lineage/compat
-_danyaap_mill_vndk_bp="${_danyaap_top}/hardware/millennium/vndk/Android.bp"
-if [ -f "${_danyaap_mill_vndk_bp}" ] && \
-   grep -q '^[[:space:]]*name: "libbinder-v32",' "${_danyaap_mill_vndk_bp}"; then
-    sed -i 's/^\([[:space:]]*name: \)"libbinder-v32",/\1"libbinder-v32-millennium",/' "${_danyaap_mill_vndk_bp}"
-    echo "danYAAP: renamed duplicate libbinder-v32 in hardware/millennium/vndk"
-fi
-
-# fastbootd: patch 0002 only takes effect with this soong flag
-if grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
+# Patch 0002 only takes effect with this soong variable.
+if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
+   grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
    ! grep -q 'bypass_lock_state' "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk" 2>/dev/null; then
-    printf '\n# fenrir: fastbootd always reports the device as unlocked (system/core patch 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
+    printf '\n# fenrir: fastbootd always reports unlocked (system/core patch 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
         >> "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk"
-    echo "danYAAP: fastbootd bypass_lock_state added to BoardConfig.mk"
+    echo "- Added fastbootd bypass_lock_state"
 fi
 
-# helper danyaap_build
+# Drop the environment of a previously used tree (for example ~/lunaris).
+# Without this, build/soong reads global.go from that tree and envsetup stops
+# with FileNotFoundError.
+#
+# build/envsetup.sh keeps a copy of the environment in _envsetup_save_* and
+# restores it on every source, so those copies have to go as well. Only the
+# variables are touched, PATH stays untouched so no tool can get lost.
+if [ -n "${ANDROID_BUILD_TOP:-}" ] && [ "${ANDROID_BUILD_TOP}" != "${_danyaap_top}" ]; then
+    echo "- Dropping environment of ${ANDROID_BUILD_TOP}"
+    for _danyaap_var in ANDROID_BUILD_TOP ANDROID_PRODUCT_OUT ANDROID_HOST_OUT \
+                        ANDROID_HOST_OUT_TESTCASES ANDROID_TARGET_OUT_TESTCASES \
+                        ANDROID_SOONG_HOST_OUT ANDROID_PYTHONPATH PYTHONPATH \
+                        ANDROID_JAVA_HOME ANDROID_JAVA_TOOLCHAIN JAVA_HOME \
+                        ASAN_SYMBOLIZER_PATH OUT OUT_DIR TARGET_PRODUCT \
+                        TARGET_BUILD_VARIANT TARGET_RELEASE; do
+        unset "${_danyaap_var}"
+        unset "_envsetup_save_${_danyaap_var}"
+        unset "_envsetup_reset_${_danyaap_var}"
+    done
+    unset _danyaap_var
+    # Point the build at this tree again, but only when the path is valid.
+    if [ -d "${_danyaap_top}" ]; then
+        export ANDROID_BUILD_TOP="${_danyaap_top}"
+    else
+        unset ANDROID_BUILD_TOP
+    fi
+fi
+
+# hardware/interfaces: the select key is a string, but device.mk sets the
+# value with soong_config_set_bool, so Soong rejects the mix.
+if grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${_danyaap_top}/hardware/interfaces/audio/common/all-versions/default/Android.bp" 2>/dev/null; then
+    sed -i '/SkipSpeakerLayoutChannelMaskField/ s/^\([[:space:]]*\)"true":/\1true:/' "${_danyaap_top}/hardware/interfaces/audio/common/all-versions/default/Android.bp"
+    echo "- Patched skip_speaker_layout_channel_mask_field"
+fi
+
+# hardware/millennium/vndk declares libbinder-v32, which collides with the
+# module of the same name in hardware/lineage/compat.
+if grep -q '^[[:space:]]*name: "libbinder-v32",' "${_danyaap_top}/hardware/millennium/vndk/Android.bp" 2>/dev/null; then
+    sed -i 's/^\([[:space:]]*name: \)"libbinder-v32",/\1"libbinder-v32-millennium",/' "${_danyaap_top}/hardware/millennium/vndk/Android.bp"
+    echo "- Renamed duplicate libbinder-v32"
+fi
+
+# danyaap_build helper
 if [ -f "${_danyaap_top}/device/itel/S666LN/build.sh" ]; then
     . "${_danyaap_top}/device/itel/S666LN/build.sh"
 fi
 
-unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
+unset _danyaap_top
