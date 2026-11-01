@@ -223,17 +223,13 @@ BOARD_AVB_VENDOR_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_VENDOR_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 
 # VINTF
-# Use += so that entries added by included product makefiles (e.g. Dolby) are not overridden.
+# Use += so that entries added by included product makefiles (e.g. dolby.mk)
+# are not overridden by this file.
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
 	$(CONFIGS_PATH)/vintf/framework_compatibility_matrix.xml \
 	hardware/mediatek/vintf/mediatek_framework_compatibility_matrix.xml
 DEVICE_MANIFEST_FILE += $(CONFIGS_PATH)/vintf/manifest.xml
 DEVICE_MATRIX_FILE := $(CONFIGS_PATH)/vintf/compatibility_matrix.xml
-
-# Dolby DAX (vendor side)
-# Must be appended here: BoardConfig.mk is parsed before dolby.mk is inherited,
-# so DEVICE_MATRIX_FILE still resolves to the device matrix (honouring +=).
-DEVICE_MATRIX_FILE += hardware/dolby/configs/vintf/dolby_framework_matrix.xml
 
 # Wi-Fi
 WPA_SUPPLICANT_VERSION := VER_0_8_X
