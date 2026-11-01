@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Prepare the S666LN dependencies for danYAAP 17.
-# Replaces the "git clone" block of the original vendorsetup.sh (see
-# vendorsetup.sh.lineage). Run it once after "repo sync":
+# Replaces the "git clone" block of vendorsetup.sh. Run it once after
+# "repo sync":
 #
 #   ./device/itel/S666LN/apply_changes.sh
 #
