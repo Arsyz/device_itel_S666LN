@@ -1,31 +1,43 @@
 # Shebang intentionally missing - do not run as a script, this file is sourced
 # by build/envsetup.sh
 #
-# danYAAP build:
-#   Dependensi S666LN (kernel prebuilt, MCK, blobs, hardware/millennium,
-#   vendor/mediatek/ims) di-clone otomatis di bawah kalau belum ada.
-#   hardware/mediatek dan device/mediatek/sepolicy_vndr TIDAK di-clone karena
-#   dikelola manifest danYAAP lewat repo sync.
+# danYAAP build for the itel RS4 (S666LN):
+#   - clones the missing dependency trees (kernel, common kernel, vendor blobs,
+#     hardware/millennium, vendor/mediatek/ims)
+#   - applies the fenrir and WPA3 patches automatically
+#   - registers the danyaap_build helper
 #
-#   Versi LineageOS asli (git clone + patch) disimpan di vendorsetup.sh.lineage.
+# The original LineageOS workflow (plain "git clone" plus "curl | git am") is
+# kept in vendorsetup.sh.lineage, and a close copy in vendorsetup.sh.v1.
 #
-#   Helper tambahan:
-#     danyaap_build          build + OTA zip (lihat build.sh)
-#     apply_changes.sh       clone/siapkan dependensi di luar envsetup
-#     apply_fenrir_patches.sh  patch LK fenrir, dijalankan otomatis di bawah
-#                              (DANYAAP_SKIP_FENRIR=1 untuk mematikan)
+#   Helper scripts:
+#     danyaap_build          build + OTA zip (see build.sh)
+#     apply_changes.sh       clone/prepare the dependencies outside envsetup
+#     check_deps.sh          report the status of every dependency tree
+#     apply_fenrir_patches.sh  patch the fenrir LK, run automatically below
+#                              (DANYAAP_SKIP_FENRIR=1 to disable)
 
 # ---------------------------------------------------------------------------
-# Bersihkan sisa environment tree lain.
-#
-# Kalau shell ini sebelumnya pernah memakai tree lain (misal ~/lunaris), semua
-# variabel ANDROID_*/OUT/JAVA_HOME/PYTHONPATH masih menunjuk ke sana. Akibatnya
-# "get_clang_version.py" membaca global.go dari tree lama dan envsetup berhenti
-# dengan FileNotFoundError. Satu kali source di shell baru sudah menghapusnya,
-# dan blok ini membuat source berikutnya tidak pernah tercemar lagi.
+# Root of the source tree.
 # ---------------------------------------------------------------------------
-if [ -n "${ANDROID_BUILD_TOP:-}" ] && [ "${ANDROID_BUILD_TOP}" != "${_danyaap_top}" ]; then
-    echo "danYAAP: membuang environment dari ${ANDROID_BUILD_TOP}"
+_danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+
+# ---------------------------------------------------------------------------
+# Drop the environment inherited from another source tree.
+#
+# A shell that previously used another tree still exports ANDROID_BUILD_TOP,
+# ANDROID_PRODUCT_OUT, JAVA_HOME, PYTHONPATH, TARGET_PRODUCT and a PATH that
+# points there. build/soong then reads global.go from that tree and envsetup
+# dies with FileNotFoundError.
+#
+# The old tree is captured before the variables are unset, otherwise the PATH
+# filter below would match every entry and wipe the whole PATH.
+# ---------------------------------------------------------------------------
+_danyaap_old_top="${ANDROID_BUILD_TOP:-}"
+
+if [ -n "${_danyaap_old_top}" ] && [ "${_danyaap_old_top}" != "${_danyaap_top}" ]; then
+    echo "danYAAP: dropping environment inherited from ${_danyaap_old_top}"
+
     for _danyaap_var in ANDROID_BUILD_TOP ANDROID_PRODUCT_OUT ANDROID_HOST_OUT \
                         ANDROID_HOST_OUT_TESTCASES ANDROID_TARGET_OUT_TESTCASES \
                         ANDROID_SOONG_HOST_OUT ANDROID_PYTHONPATH PYTHONPATH \
@@ -35,33 +47,36 @@ if [ -n "${ANDROID_BUILD_TOP:-}" ] && [ "${ANDROID_BUILD_TOP}" != "${_danyaap_to
         unset "${_danyaap_var}"
     done
     unset _danyaap_var
-    # PATH masih memuat bin tree lama -> buang entri yang bukan milik danYAAP.
-    # Entri relatif (mis. build/soong/bin) menjadikan PATH relatif terhadap cwd;
-    # jalankan blok ini di dalam lingkup "pushd" sehingga cwd kembali seperti
-    # semula, hanya saja PATH-nya sudah bersih.
-    _danyaap_old="${ANDROID_BUILD_TOP:-}"
-    _danyaap_path=""
-    pushd "${_danyaap_top}" >/dev/null 2>&1 || true
-    _danyaap_ifs="${IFS}"; IFS=':'
+
+    # Remove the old tree from PATH, keep every other entry untouched.
+    _danyaap_new_path=""
+    _danyaap_ifs="${IFS}"
+    IFS=':'
     for _danyaap_entry in ${PATH}; do
         case "${_danyaap_entry}" in
-            "${_danyaap_old}"*) ;;
+            "${_danyaap_old_top}"*) ;;
             "") ;;
-            *) _danyaap_path="${_danyaap_path:+${_danyaap_path}:}${_danyaap_entry}" ;;
+            *) _danyaap_new_path="${_danyaap_new_path:+${_danyaap_new_path}:}${_danyaap_entry}" ;;
         esac
     done
     IFS="${_danyaap_ifs}"
-    popd >/dev/null 2>&1 || true
-    export PATH="${_danyaap_path}"
-    unset _danyaap_path _danyaap_ifs _danyaap_entry _danyaap_old
+
+    # Safety net: never publish a PATH without the standard system folders.
+    case "${_danyaap_new_path}" in
+        */bin:*|*/bin) ;;
+        *) echo "danYAAP: keeping the original PATH (filtering would break it)"
+           _danyaap_new_path="${PATH}" ;;
+    esac
+
+    export PATH="${_danyaap_new_path}"
+    unset _danyaap_new_path _danyaap_ifs _danyaap_entry
 fi
+unset _danyaap_old_top
 
 # ---------------------------------------------------------------------------
 # Local workarounds for the danYAAP source tree.
 # They are idempotent, so they also run safely after another "repo sync".
 # ---------------------------------------------------------------------------
-
-_danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 # yaap/hardware_interfaces@seventeen, commit ca36b742 ("audio: Allow opting out
 # of speaker_layout_channel_mask field") writes the select case as a *string*
@@ -69,12 +84,10 @@ _danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 # Soong refuses the mix:
 #
 #   error: hardware/interfaces/audio/common/all-versions/default/Android.bp:
-#   ... cflags: Expected all branches of a select on condition
-#   soong_config_variable("android_hardware_audio",
-#   "skip_speaker_layout_channel_mask_field") to have type bool, found string
+#   select() cannot be used with a string key
 #
-# LineageOS upstream uses the unquoted bool key `true:` for the same variable,
-# so restore the bool key here.
+# Fix: turn the string key into a bool key, so the select matches the value
+# that soong_config_set_bool actually produces.
 _danyaap_audio_bp="${_danyaap_top}/hardware/interfaces/audio/common/all-versions/default/Android.bp"
 if [ -f "${_danyaap_audio_bp}" ] && \
    grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${_danyaap_audio_bp}"; then
@@ -82,17 +95,9 @@ if [ -f "${_danyaap_audio_bp}" ] && \
     echo "danYAAP: patched ${_danyaap_audio_bp} (string select key -> bool select key)"
 fi
 
-# hardware/millennium/vndk defines libbinder-v32 as a 64-bit-only prebuilt, and
-# hardware/lineage/compat (danYAAP fork) defines the same module for both ABIs.
-# The two libbinder-v32.so files are byte-identical, and kati refuses the
-# duplicate:
-#
-#   error: hardware/millennium/vndk:
-#   MODULE.TARGET.SHARED_LIBRARIES.libbinder-v32 already defined by
-#   hardware/lineage/compat.
-#
-# Keep compat's copy (arm + arm64) and rename the redundant millennium module so
-# that it no longer collides.
+# hardware/millennium/vndk declares libbinder-v32, which collides with the
+# module of the same name in hardware/lineage/compat. Rename the millennium
+# copy; the two shared objects are byte identical.
 _danyaap_mill_vndk_bp="${_danyaap_top}/hardware/millennium/vndk/Android.bp"
 if [ -f "${_danyaap_mill_vndk_bp}" ] && \
    grep -q '^[[:space:]]*name: "libbinder-v32",' "${_danyaap_mill_vndk_bp}"; then
@@ -101,59 +106,54 @@ if [ -f "${_danyaap_mill_vndk_bp}" ] && \
 fi
 
 # ---------------------------------------------------------------------------
-# Clone otomatis dependensi yang belum ada (setara git clone di
-# vendorsetup.sh.lineage), supaya ". build/envsetup.sh" selalu menyiapkan
-# kernel, blobs, dan hardware tree sendiri.
+# Clone the dependency trees that are not part of the danYAAP manifest.
 #
-# Aturan:
-#   - folder belum ada / kosong            -> git clone
-#   - folder sudah jadi git repo           -> fetch + checkout branch (self-heal)
-#   - folder ada tapi bukan git repo       -> dilaporkan, tidak dihapus
-#   - hardware/mediatek + device/mediatek/sepolicy_vndr tidak pernah di-clone
-#     karena dikelola manifest danYAAP (repo sync).
+# The manifest (repo sync) owns hardware/mediatek and
+# device/mediatek/sepolicy_vndr, so those two are never cloned here.
+#
+# For every tree:
+#   - file already present -> skipped
+#   - already a git repo   -> fetch + checkout the wanted branch
+#   - empty or missing     -> git clone
 # ---------------------------------------------------------------------------
 
-# _danyaap_need <path> <file-pengecek> <branch> <url>
+# _danyaap_need <path> <sentinel-file> <branch> <url>
 _danyaap_need() {
     local path="$1" file="$2" branch="$3" url="$4"
     local full="${_danyaap_top}/${path}"
 
     if [ -e "${full}/${file}" ]; then
-        echo "danYAAP: OK       ${path} (${file} ada)"
+        echo "danYAAP: OK       ${path} (${file} present)"
         return 0
     fi
 
     if [ -d "${full}/.git" ]; then
-        # repo sudah ada tapi isinya belum lengkap -> tarik update
         echo "danYAAP: update   ${path} (${branch})"
-        local ulog
-        ulog="$( cd "${full}" && git fetch -q origin "${branch}" 2>&1 && \
-                 git checkout -q -B "${branch}" "origin/${branch}" 2>&1 )"
-        if [ -e "${full}/${file}" ]; then
-            echo "danYAAP: OK       ${path} (${file} ada)"
-            return 0
+        if ( cd "${full}" && git fetch -q origin "${branch}" && \
+             git checkout -q -B "${branch}" "origin/${branch}" ) 2>&1; then
+            if [ -e "${full}/${file}" ]; then
+                echo "danYAAP: OK       ${path} (${file} present)"
+                return 0
+            fi
         fi
-        echo "danYAAP: GAGAL    update ${path}"
-        printf '%s\n' "${ulog}" | grep -Ei 'fatal|error|denied|not found' | head -n 3 | sed 's/^/danYAAP:   /'
+        echo "danYAAP: FAILED   update ${path}"
         return 1
     fi
 
     if [ -d "${full}" ] && [ -n "$(ls -A "${full}" 2>/dev/null)" ]; then
-        echo "danYAAP: GAGAL    ${path} ada tapi bukan git repo (${file} hilang)"
-        echo "danYAAP:   perbaiki manual: rm -rf ${path} && ./device/itel/S666LN/apply_changes.sh"
+        echo "danYAAP: FAILED   ${path} exists but is not a git repo (${file} missing)"
+        echo "danYAAP:          fix it with: rm -rf ${path} && ./device/itel/S666LN/apply_changes.sh"
         return 1
     fi
 
     echo "danYAAP: cloning  ${path} (${branch})"
-    local log
-    log="$(cd "${_danyaap_top}" && mkdir -p "${path}" && rmdir "${path}" 2>/dev/null
-           git clone -b "${branch}" "${url}" "${path}" 2>&1)"
-    if [ -e "${full}/${file}" ]; then
-        echo "danYAAP: OK       ${path} (${file} ada)"
-        return 0
+    if ( cd "${_danyaap_top}" && git clone -b "${branch}" "${url}" "${path}" ) 2>&1 | tail -n 5 | sed 's/^/danYAAP:          /'; then
+        if [ -e "${full}/${file}" ]; then
+            echo "danYAAP: OK       ${path} (${file} present)"
+            return 0
+        fi
     fi
-    echo "danYAAP: GAGAL    clone ${path}"
-    printf '%s\n' "${log}" | grep -Ei 'fatal|error|denied|not found' | head -n 3 | sed 's/^/danYAAP:   /'
+    echo "danYAAP: FAILED   clone ${path}"
     return 1
 }
 
@@ -163,19 +163,20 @@ _danyaap_need "vendor/itel/S666LN"               S666LN-vendor.mk  lineage-24.0 
 _danyaap_need "hardware/millennium"              Android.bp        seventeen     "https://github.com/MillenniumOSS/android_hardware_millennium"
 _danyaap_need "vendor/mediatek/ims"              ims.mk            seventeen     "https://github.com/MillenniumOSS/android_vendor_mediatek_ims"
 
-# Millennium common kernel: kalau clone normal gagal (misal LFS), coba tanpa
-# blob LFS supaya kernel-headers tetap lengkap.
+# The common kernel tree stores its blobs with Git LFS. When the LFS objects
+# are not reachable, clone it again without the LFS filter so the kernel
+# headers are still complete.
 if [ ! -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ]; then
-    echo "danYAAP: ulangi clone common-kernel tanpa filter LFS"
+    echo "danYAAP: retrying the common-kernel clone without the Git LFS filter"
     ( cd "${_danyaap_top}/device" && rm -rf millennium/common-kernel
       git -c filter.lfs.smudge= -c filter.lfs.required=false \
           clone -b seventeen https://github.com/MillenniumOSS/android_device_millennium_common-kernel \
-          millennium/common-kernel > /dev/null 2>&1 )
+          millennium/common-kernel ) > /dev/null 2>&1
     [ -e "${_danyaap_top}/device/millennium/common-kernel/chihiro/Image.gz" ] && \
-        echo "danYAAP: OK       device/millennium/common-kernel (chihiro/Image.gz ada)"
+        echo "danYAAP: OK       device/millennium/common-kernel (chihiro/Image.gz present)"
 fi
 
-# Ringkasan status: semua dependensi harus "ada".
+# Final status of every tree that has to be present for the build.
 for _danyaap_dep in \
     "device/itel/S666LN-kernel:dtbo.img" \
     "device/millennium/common-kernel:chihiro/Image.gz" \
@@ -185,35 +186,37 @@ for _danyaap_dep in \
     _danyaap_path="${_danyaap_dep%%:*}"
     _danyaap_file="${_danyaap_dep#*:}"
     if [ ! -e "${_danyaap_top}/${_danyaap_path}/${_danyaap_file}" ]; then
-        echo "danYAAP: PERINGATAN ${_danyaap_path} tidak lengkap (${_danyaap_file} hilang)"
-        echo "danYAAP:   coba manual:"
-        echo "danYAAP:   rm -rf ${_danyaap_path} && ./device/itel/S666LN/apply_changes.sh"
+        echo "danYAAP: WARNING  ${_danyaap_path} is incomplete (${_danyaap_file} missing)"
+        echo "danYAAP:          fix it with:"
+        echo "danYAAP:          rm -rf ${_danyaap_path} && ./device/itel/S666LN/apply_changes.sh"
     fi
 done
 
-# Path milik manifest danYAAP (repo sync), hanya dilaporkan.
+# The manifest owned trees are only reported, never cloned here.
 for _danyaap_dep in \
     "device/mediatek/sepolicy_vndr:SEPolicy.mk" \
     "hardware/mediatek:Android.bp"; do
     _danyaap_path="${_danyaap_dep%%:*}"
     _danyaap_file="${_danyaap_dep#*:}"
     [ -e "${_danyaap_top}/${_danyaap_path}/${_danyaap_file}" ] || \
-        echo "danYAAP: PERINGATAN ${_danyaap_path} belum ada - jalankan repo sync"
+        echo "danYAAP: WARNING  ${_danyaap_path} is missing - run repo sync"
 done
 
-# Helper build (tambahkan target ota supaya zip ROM benar-benar dibuat).
+# Helper build (adds the ota target so the ROM zip is really produced).
 if [ -f "${_danyaap_top}/device/itel/S666LN/build.sh" ]; then
     . "${_danyaap_top}/device/itel/S666LN/build.sh"
 fi
 
 # ---------------------------------------------------------------------------
-# Patch fenrir (LK yang di-patch) + WPA3: sekarang OTOMATIS tiap envsetup,
-# seperti vendorsetup.sh.lineage, tapi apply_fenrir_patches.sh mencocokkan
-# polanya dulu (system/core danYAAP adalah rebase A17, jadi posisi baris
-# patch MillenniumOSS berbeda).
+# Fenrir (patched LK) and WPA3 patches.
 #
-# Kalau device masih "dm-verity corrupt" / AVB merah setelah flash, cek
-# "danYAAP: fenrir" di output envsetup: patch harus berstatus OK.
+# The MillenniumOSS patches were written against AOSP/BLAM, while the danYAAP
+# system/core is an Android 17 rebase, so the hunk offsets do not match and
+# "git apply" refuses them. apply_fenrir_patches.sh therefore matches the
+# code by pattern and is idempotent.
+#
+# If the device still shows "dm-verity corrupt" or a red AVB state after
+# flashing, check the "danYAAP: fenrir" lines: every patch must report OK.
 # ---------------------------------------------------------------------------
 if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
    [ -f "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" ]; then
@@ -221,16 +224,16 @@ if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
         sed 's/^/danYAAP: fenrir /'
 fi
 
-# Patch 0002 fastbootd butuh flag soong "fastbootd:bypass_lock_state",
-# kalau tidak fastbootd akan tetap melaporkan status bootloader terkunci.
+# Patch 0002 (fastbootd) only takes effect with the soong config variable
+# "fastbootd:bypass_lock_state" set to true.
 if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
    grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
    ! grep -q 'bypass_lock_state' "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk" 2>/dev/null; then
-    printf '\n# fenrir: fastbootd selalu melaporkan unlocked (patch system/core 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
+    printf '\n# fenrir: fastbootd always reports the device as unlocked (system/core patch 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
         >> "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk"
-    echo "danYAAP: fenrir fastbootd bypass_lock_state ditambahkan ke BoardConfig.mk"
+    echo "danYAAP: fenrir fastbootd bypass_lock_state added to BoardConfig.mk"
 fi
 
 unset -f _danyaap_need 2>/dev/null
 unset _danyaap_top _danyaap_audio_bp _danyaap_mill_vndk_bp
-unset _danyaap_missing _danyaap_dep _danyaap_path _danyaap_file
+unset _danyaap_dep _danyaap_path _danyaap_file
