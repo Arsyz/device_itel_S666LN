@@ -6,16 +6,15 @@
 # kamu ingin workflow yang identik dengan branch aslinya. Blok penyesuaian
 # danYAAP di bagian akhir boleh dihapus kalau ingin benar-benar 100% sama.
 #
-# Yang perlu diperhatikan:
-#   - hardware/mediatek & device/mediatek/sepolicy_vndr di-clone di sini,
-#     padahal manifest danYAAP juga mengelolanya. Pakai hanya kalau kamu
-#     memang tidak menjalankan "repo sync" untuk dua path itu.
+# Satu-satunya yang TIDAK dikembalikan: clone hardware/mediatek dan
+# device/mediatek/sepolicy_vndr. Dua path itu dikelola manifest danYAAP lewat
+# "repo sync", jadi clone manual di situ pasti bentrok.
 #
 # Cara pasang:
 #   cp vendorsetup.sh.v1 device/itel/S666LN/vendorsetup.sh
 #
 # Dampak yang perlu diketahui:
-#   - setiap ". build/envsetup.sh" menjalankan 7 git clone (gagal kalau folder
+#   - setiap ". build/envsetup.sh" menjalankan 5 git clone (gagal kalau folder
 #     sudah ada, error tercampur ke output envsetup)
 #   - patch pakai "git am": kalau gagal, commit setengah jadi di-abort, tapi
 #     pesan error tetap muncul
@@ -30,8 +29,10 @@ git clone -b seventeen https://github.com/MillenniumOSS/android_device_millenniu
 #Clone Vendor Tree
 git clone -b lineage-24.0 https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
-#Clone Hardware Mediatek Tree
-git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
+# Hardware Mediatek Tree: TIDAK di-clone. Path ini dikelola manifest danYAAP
+# (remote danyaap) lewat repo sync. Clone manual di sini membuat git repo
+# bertumpuk yang akan ditimpa "repo sync".
+# git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
 
 #Clone Hardware Millenium Tree
 git clone https://github.com/MillenniumOSS/android_hardware_millennium -b seventeen hardware/millennium
@@ -39,8 +40,9 @@ git clone https://github.com/MillenniumOSS/android_hardware_millennium -b sevent
 #Clone Millenium IMS Tree
 git clone https://github.com/MillenniumOSS/android_vendor_mediatek_ims -b seventeen vendor/mediatek/ims
 
-#Clone Millenium Mediatek Sepol
-git clone -b seventeen https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr device/mediatek/sepolicy_vndr
+# Millenium Mediatek Sepol: TIDAK di-clone, alasannya sama dengan
+# hardware/mediatek di atas (path dikelola manifest danYAAP).
+# git clone -b seventeen https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr device/mediatek/sepolicy_vndr
 
 RET=0
 echo "- Applying WPA3 Patch"
