@@ -61,14 +61,12 @@ _danyaap_top="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 # "git am" above cannot work here: the MillenniumOSS patches target
 # AOSP/BLAM, while the danYAAP system/core is an Android 17 rebase, so the
 # hunk offsets do not match. This script rewrites the same lines by pattern.
-if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
-   [ -f "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" ]; then
+if [ -f "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" ]; then
     bash "${_danyaap_top}/device/itel/S666LN/apply_fenrir_patches.sh" | sed 's/^/- fenrir /'
 fi
 
 # Patch 0002 only takes effect with this soong variable.
-if [ "${DANYAAP_SKIP_FENRIR:-0}" != "1" ] && \
-   grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
+if grep -q 'FASTBOOT_BYPASS_LOCK_STATE' "${_danyaap_top}/system/core/fastboot/device/utility.cpp" 2>/dev/null && \
    ! grep -q 'bypass_lock_state' "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk" 2>/dev/null; then
     printf '\n# fenrir: fastbootd always reports unlocked (system/core patch 0002)\n$(call soong_config_set_bool,fastbootd,bypass_lock_state,true)\n' \
         >> "${_danyaap_top}/device/itel/S666LN/BoardConfig.mk"
