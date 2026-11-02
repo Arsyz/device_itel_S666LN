@@ -30,6 +30,10 @@ vendor.camera.tran.nums=1
 # Dex
 dalvik.vm.dex2oat64.enabled=true
 
+# USAP
+persist.device_config.runtime_native.usap_pool_enabled=true
+persist.device_config.runtime_native.usap_pool_size_max=4
+
 # Display
 debug.sf.enable_transaction_tracing=false
 debug.sf.predict_hwc_composition_strategy=0
