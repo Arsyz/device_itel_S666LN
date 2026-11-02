@@ -246,6 +246,9 @@ PRODUCT_PACKAGES += \
 # Inherit common MediaTek IMS
 $(call inherit-product, vendor/mediatek/ims/ims.mk)
 
+# Inherit Dolby Atmos (LunarisDolby, software DAP)
+$(call inherit-product, hardware/dolby/dolby.mk)
+
 # Include GSI keys
 $(call inherit-product, $(SRC_TARGET_DIR)/product/developer_gsi_keys.mk)
 
@@ -335,8 +338,7 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_PACKAGES += \
     ApertureOverlay \
-    NcmTetheringOverlay \
-    AudioFX
+    NcmTetheringOverlay
 
 # Permissions
 PRODUCT_COPY_FILES += \

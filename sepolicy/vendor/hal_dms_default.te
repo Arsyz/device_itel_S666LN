@@ -1,0 +1,6 @@
+# MediaTek: allow the Dolby DMS HAL to read MTK vendor audio properties.
+#
+# The hal_dms_default domain itself is declared by hardware/dolby/sepolicy/vendor,
+# which dolby.mk adds to BOARD_VENDOR_SEPOLICY_DIRS. Do not redeclare the type
+# here or checkpolicy fails with "Duplicate declaration of type".
+get_prop(hal_dms_default, vendor_mtk_audio_prop)
