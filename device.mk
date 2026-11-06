@@ -55,6 +55,9 @@ PRODUCT_VIRTUAL_AB_COMPRESSION_METHOD := lz4
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
+# DebugFS
+PRODUCT_SET_DEBUGFS_RESTRICTIONS := true
+
 # Audio
 $(call soong_config_set,android_hardware_audio,run_64bit,true)
 $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
@@ -178,8 +181,7 @@ PRODUCT_PACKAGES += \
 
 # FastbootD
 PRODUCT_PACKAGES += \
-    android.hardware.fastboot@1.1-impl-mock \
-    fastbootd
+    android.hardware.fastboot@1.1-impl-mock
 
 # Bypass Lock State for Fenrir
 $(call soong_config_set_bool,fastbootd,bypass_lock_state,true)
@@ -187,6 +189,11 @@ $(call soong_config_set_bool,fastbootd,bypass_lock_state,true)
 # Fingerprint
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint@2.1.vendor:64
+
+# FM Radio
+PRODUCT_PACKAGES += \
+    FMTuner \
+    libmtkfmjni
 
 # Gatekeeper
 PRODUCT_PACKAGES += \
@@ -246,8 +253,8 @@ PRODUCT_PACKAGES += \
 # Inherit common MediaTek IMS
 $(call inherit-product, vendor/mediatek/ims/ims.mk)
 
-# Include GSI keys
-$(call inherit-product, $(SRC_TARGET_DIR)/product/developer_gsi_keys.mk)
+# Inherit Dolby Atmos (LunarisDolby, software DAP)
+$(call inherit-product, hardware/dolby/dolby.mk)
 
 # Keylayout
 PRODUCT_COPY_FILES += \
@@ -332,14 +339,15 @@ PRODUCT_ENFORCE_RRO_TARGETS := *
 
 PRODUCT_PACKAGES += \
     FrameworksResTarget \
+    Launcher3ResTarget \
     SettingsResTarget \
     SettingsProviderResTarget \
     SystemUIResTarget
 
 PRODUCT_PACKAGES += \
     ApertureOverlay \
-    NcmTetheringOverlay \
-    AudioFX
+    LineageSDKResTarget \
+    NcmTetheringOverlay
 
 # Permissions
 PRODUCT_COPY_FILES += \

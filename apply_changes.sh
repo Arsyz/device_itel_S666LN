@@ -54,8 +54,9 @@ RC=0
 need device/itel/S666LN-kernel        dtbo.img          sixteen      https://github.com/KimelaZX/device_itel_S666LN-kernel            || RC=1
 need device/millennium/common-kernel  chihiro/Image.gz  seventeen    https://github.com/MillenniumOSS/android_device_millennium_common-kernel || RC=1
 need vendor/itel/S666LN               S666LN-vendor.mk  lineage-24.0 https://github.com/TatankSutarman/vendor_itel_S666LN             || RC=1
-need hardware/millennium              Android.bp        seventeen    https://github.com/MillenniumOSS/android_hardware_millennium      || RC=1
+need hardware/millennium              Android.bp        sixteen-no_vndk https://github.com/MillenniumOSS/android_hardware_millennium  || RC=1
 need vendor/mediatek/ims              ims.mk            seventeen    https://github.com/MillenniumOSS/android_vendor_mediatek_ims       || RC=1
+need hardware/dolby                   dolby.mk          16           https://github.com/Ghosuto/hardware_dolby                         || RC=1
 
 # Only a note: the danYAAP manifest already provides these two trees.
 if [ ! -e device/mediatek/sepolicy_vndr/SEPolicy.mk ]; then

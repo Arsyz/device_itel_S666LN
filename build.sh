@@ -1,46 +1,40 @@
 #!/usr/bin/env bash
 #
-# Native build YAAP. Dijalankan dari root source tree (setelah lunch).
+# Build helper for danYAAP. Run from the source root, after lunch.
 #
-#   danyaap_build [make args...]
+# vendorsetup.sh is the original branch script and does not source this file,
+# so load it yourself:
 #
-# Contoh:
+#   . device/itel/S666LN/build.sh
 #   danyaap_build                 # build + OTA zip (default)
-#   danyaap_build yaap            # target sama, eksplisit
-#   danyaap_build bootimage       # target lain tidak menyertakan cek zip
+#   danyaap_build bootimage       # any other target
 #
-# Cara kerja:
-#   1. rapikan hardware/millennium/vndk dan hardware/interfaces sebelum build
-#   2. kalau target pertama adalah "yaap" (default), prepend "ota"
-#      -> OTA package (zip ROM) ikut di-build tanpa mengubah repo override.
+# What it does:
+#   1. fixes the audio select() key before building (see below)
+#   2. prepends "ota" when the first target is "yaap" (default), because
+#      "mka yaap" alone produces no zip on this manifest.
 #
-# Catatan: "mka yaap" memakai "yaap: otapackage", tapi di manifest danYAAP
-# target "otapackage" sudah di-override (lebih ringan). Kalau override itu
-# tidak memasang $(YAAP_TARGET_PACKAGE), zip ROM tidak pernah dibuat.
+# Note: "mka yaap" maps to "yaap: otapackage", but danYAAP overrides
+# "otapackage" with a lighter target that does not install
+# $(YAAP_TARGET_PACKAGE), so the zip is never produced without this.
 
 function danyaap_build() {
     local top
     top="$(gettop 2>/dev/null)"
     if [ -z "${top}" ]; then
-        echo "danyaap_build: jalankan di dalam source tree (source build/envsetup.sh + lunch)"
+        echo "danyaap_build: run inside the source tree (source build/envsetup.sh + lunch)"
         return 1
     fi
     ( cd "${top}" || return 1
 
       local f
 
-      # audio: key select string -> bool (yaap/hardware_interfaces@seventeen)
+      # audio: hardware/interfaces uses the string key "true", but device.mk
+      # sets the value with soong_config_set_bool, so Soong rejects the mix.
       f=hardware/interfaces/audio/common/all-versions/default/Android.bp
       if [ -f "${f}" ] && grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${f}"; then
           sed -i '/SkipSpeakerLayoutChannelMaskField/ s/^\([[:space:]]*\)"true":/\1true:/' "${f}"
           echo "danyaap_build: patched ${f}"
-      fi
-
-      # libbinder-v32: dua definisi (hardware/millennium + hardware/lineage/compat)
-      f=hardware/millennium/vndk/Android.bp
-      if [ -f "${f}" ] && grep -q '^[[:space:]]*name: "libbinder-v32",' "${f}"; then
-          sed -i 's/^\([[:space:]]*name: \)"libbinder-v32",/\1"libbinder-v32-millennium",/' "${f}"
-          echo "danyaap_build: renamed duplicate libbinder-v32 in ${f}"
       fi
 
       local first="${1:-yaap}"

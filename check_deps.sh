@@ -18,8 +18,9 @@ DEPS="
 device/itel/S666LN-kernel|dtbo.img|sixteen|auto
 device/millennium/common-kernel|chihiro/Image.gz|seventeen|auto
 vendor/itel/S666LN|S666LN-vendor.mk|lineage-24.0|auto
-hardware/millennium|Android.bp|seventeen|auto
+hardware/millennium|Android.bp|sixteen-no_vndk|auto
 vendor/mediatek/ims|ims.mk|seventeen|auto
+hardware/dolby|dolby.mk|16|auto
 device/mediatek/sepolicy_vndr|SEPolicy.mk|seventeen|manifest
 hardware/mediatek|Android.bp|seventeen|manifest
 "

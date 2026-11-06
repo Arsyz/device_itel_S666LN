@@ -28,6 +28,9 @@ type proc_gesture_state, fs_type, proc_type, sysfs_type;
 
 # OTG
 type sysfs_OTG_STATE_file, fs_type, sysfs_type;
+
+# Printk
+type proc_printk, fs_type, proc_type;
 type sysfs_OTG_CTL_file, fs_type, sysfs_type;
 
 # Power
@@ -48,3 +51,6 @@ type proc_game_state, fs_type, proc_type, sysfs_type;
 # VMAX
 type aw87xxx_vmax, fs_type, sysfs_type;
 dontaudit kernel system_data_file:file read;
+
+# proc_compaction_proactiveness type
+type proc_compaction_proactiveness, fs_type, proc_type;

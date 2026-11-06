@@ -1,5 +1,6 @@
 allow vendor_init cgroup:file rw_file_perms;
-allow vendor_init proc:file write;
+allow vendor_init proc_printk:file w_file_perms;
+allow vendor_init proc_compaction_proactiveness:file w_file_perms;
 allow vendor_init proc_watermark_boost_factor:file w_file_perms;
 
 allow vendor_init sysfs_ged:dir search;
@@ -20,5 +21,4 @@ get_prop(vendor_init, vts_status_prop)
 rw_dir_file(vendor_init, sysfs_leds)
 allow vendor_init mtk_radio_device:lnk_file unlink;
 dontaudit vendor_init bluetooth_prop:property_service set;
-dontaudit vendor_init default_prop:property_service set;
 rw_dir_file(vendor_init, sysfs_ged)
