@@ -9,17 +9,11 @@ git clone -b seventeen https://github.com/MillenniumOSS/android_device_millenniu
 #Clone Vendor Tree
 git clone -b lineage-24.0 https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
-#Clone Hardware Mediatek Tree
-# git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
-
 #Clone Hardware Millenium Tree
 git clone https://github.com/MillenniumOSS/android_hardware_millennium -b sixteen-no_vndk hardware/millennium
 
 #Clone Millenium IMS Tree
 git clone https://github.com/MillenniumOSS/android_vendor_mediatek_ims -b seventeen vendor/mediatek/ims
-
-#Clone Millenium Mediatek Sepol
-# git clone https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr -b seventeen device/mediatek/sepolicy_vndr
 
 #Clone Dolby Atmos (LunarisDolby)
 git clone https://github.com/Ghosuto/hardware_dolby -b 16 hardware/dolby
