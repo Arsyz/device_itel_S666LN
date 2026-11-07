@@ -10,7 +10,7 @@ git clone -b seventeen https://github.com/MillenniumOSS/android_device_millenniu
 git clone -b lineage-24.0 https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
 #Clone Hardware Millenium Tree
-git clone https://github.com/MillenniumOSS/android_hardware_millennium -b sixteen-no_vndk hardware/millennium
+git clone https://github.com/MillenniumOSS/android_hardware_millennium -b seventeen hardware/millennium
 
 #Clone Millenium IMS Tree
 git clone https://github.com/MillenniumOSS/android_vendor_mediatek_ims -b seventeen vendor/mediatek/ims
