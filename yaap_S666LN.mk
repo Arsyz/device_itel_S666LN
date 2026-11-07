@@ -34,7 +34,7 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     DeviceProduct=$(PRODUCT_SYSTEM_NAME)
 
 # Maintainer shown in About phone
-TARGET_MAINTAINER := "TatankSutarman"
+TARGET_MAINTAINER := "IamTatang"
 
 # Set to true to build with GApps (vendor/google/gms from the manifest)
-TARGET_BUILD_GAPPS ?= false
+TARGET_BUILD_GAPPS := false
