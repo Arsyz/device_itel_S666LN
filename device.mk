@@ -60,7 +60,11 @@ PRODUCT_SET_DEBUGFS_RESTRICTIONS := true
 
 # Audio
 $(call soong_config_set,android_hardware_audio,run_64bit,true)
-$(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
+# hardware/interfaces keys this select() on the string "true", not a bool, so it
+# must be declared with soong_config_set. Using soong_config_set_bool makes Soong
+# reject the blueprint with "Expected all branches of a select on condition
+# soong_config_variable(...) to have type bool, found string".
+$(call soong_config_set,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
 PRODUCT_PACKAGES += \
     android.hardware.audio@7.0-impl:64 \
     android.hardware.audio.effect@7.0-impl:64 \

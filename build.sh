@@ -10,8 +10,7 @@
 #   danyaap_build bootimage       # any other target
 #
 # What it does:
-#   1. fixes the audio select() key before building (see below)
-#   2. prepends "ota" when the first target is "yaap" (default), because
+#   1. prepends "ota" when the first target is "yaap" (default), because
 #      "mka yaap" alone produces no zip on this manifest.
 #
 # Note: "mka yaap" maps to "yaap: otapackage", but danYAAP overrides
@@ -26,16 +25,6 @@ function danyaap_build() {
         return 1
     fi
     ( cd "${top}" || return 1
-
-      local f
-
-      # audio: hardware/interfaces uses the string key "true", but device.mk
-      # sets the value with soong_config_set_bool, so Soong rejects the mix.
-      f=hardware/interfaces/audio/common/all-versions/default/Android.bp
-      if [ -f "${f}" ] && grep -q '^[[:space:]]*"true":.*SkipSpeakerLayoutChannelMaskField' "${f}"; then
-          sed -i '/SkipSpeakerLayoutChannelMaskField/ s/^\([[:space:]]*\)"true":/\1true:/' "${f}"
-          echo "danyaap_build: patched ${f}"
-      fi
 
       local first="${1:-yaap}"
       local extra=()
