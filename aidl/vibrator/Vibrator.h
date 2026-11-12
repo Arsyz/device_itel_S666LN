@@ -22,8 +22,8 @@ const std::string kVibratorSeq = "/sys/class/leds/vibrator_single/seq";
 
 #ifdef VIBRATOR_SUPPORTS_EFFECTS
 const std::string kVibratorStrength = "/sys/class/leds/vibrator_single/gain";
-/* Gain the driver boots with */
-const int kVibratorStrengthMax = 0x80;
+/* Unity gain is 0x80 */
+const int kVibratorStrengthMax = 0xB0;
 #endif
 
 static std::map<EffectStrength, float> vibStrengths = {
