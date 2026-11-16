@@ -94,8 +94,12 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,tru
 
 
 # Kernel
+# lineage-24.0-beta: use the 6.12 kernel set instead of the old Millennium
+# chihiro 5.10 prebuilt. The 6.12 Image.gz and the device .ko files are
+# produced by Kleaf and must be staged in device/itel/S666LN-kernel together
+# with the DTB/DTBO and the load lists below.
 TARGET_NO_KERNEL_OVERRIDE := true
-LOCAL_KERNEL := $(COMMON_GKI_PATH)/chihiro/Image.gz
+LOCAL_KERNEL := $(KERNEL_PATH)/Image.gz
 PRODUCT_COPY_FILES += \
 	$(LOCAL_KERNEL):kernel
 
@@ -113,6 +117,16 @@ BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODU
 # Vendor modules (installed to vendor_dlkm)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_dlkm/modules.load))
 BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_dlkm/*.ko)
+
+# GKI modules (installed to system_dlkm) — enabled only when the 6.12 set
+# stages them. Keep Image.gz, GKI modules, device modules and DTBO paired.
+S666LN_GKI_SYSTEM_MODULES_DIR := $(KERNEL_PATH)/system_dlkm/flatten/lib/modules
+ifneq ($(wildcard $(S666LN_GKI_SYSTEM_MODULES_DIR)),)
+BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/system_dlkm/modules.load))
+BOARD_SYSTEM_KERNEL_MODULES := $(addprefix $(S666LN_GKI_SYSTEM_MODULES_DIR)/,$(BOARD_SYSTEM_KERNEL_MODULES_LOAD))
+BOARD_SYSTEM_DLKM_SRC :=
+BOARD_USES_SYSTEM_DLKMIMAGE := true
+endif
 
 # Graphics
 TARGET_USES_VULKAN := true
