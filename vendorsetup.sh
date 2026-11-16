@@ -1,59 +1,28 @@
 #!/bin/bash
 
-# vendorsetup.sh — itel RS4 (S666LN), LineageOS 24.0 beta branch.
-# Sama seperti sebelumnya, hanya target clone yang disesuaikan untuk branch
-# lineage-24.0-beta (kernel prebuilt 6.12 + vendor tree milik sendiri).
-# Aman dijalankan dua kali: clone dilewati bila direktori sudah ada
-# (misalnya karena repo sync dari local_manifest.xml sudah mengambilnya).
-
-clone_if_missing() {
-  local branch="$1" url="$2" path="$3"
-  if [ -d "$path/.git" ]; then
-    echo "- skip $path (already present)"
-    return 0
-  fi
-  git clone -b "$branch" "$url" "$path"
-}
-
-#Clone Device Kernel Tree (6.12 prebuilt, branch beta)
-clone_if_missing lineage-24.0-beta \
-  https://github.com/TatankSutarman/device_itel_S666LN-kernel \
-  device/itel/S666LN-kernel
+#Clone Device Kernel Tree (branch beta, kernel prebuilt 6.12)
+git clone -b lineage-24.0-beta https://github.com/TatankSutarman/device_itel_S666LN-kernel device/itel/S666LN-kernel
 
 #Clone Common Kernel Tree
-clone_if_missing seventeen \
-  https://github.com/MillenniumOSS/android_device_millennium_common-kernel \
-  device/millennium/common-kernel
+git clone -b seventeen https://github.com/MillenniumOSS/android_device_millennium_common-kernel device/millennium/common-kernel
 
 #Clone Vendor Tree (branch beta)
-clone_if_missing lineage-24.0-beta \
-  https://github.com/TatankSutarman/vendor_itel_S666LN \
-  vendor/itel/S666LN
+git clone -b lineage-24.0-beta https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
 #Clone Hardware Mediatek Tree
-clone_if_missing seventeen \
-  https://github.com/MillenniumOSS/android_hardware_mediatek \
-  hardware/mediatek
+git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
 
 #Clone Hardware Millenium Tree
-clone_if_missing seventeen \
-  https://github.com/MillenniumOSS/android_hardware_millennium \
-  hardware/millennium
+git clone https://github.com/MillenniumOSS/android_hardware_millennium -b seventeen hardware/millennium
 
 #Clone Millenium IMS Tree
-clone_if_missing seventeen \
-  https://github.com/MillenniumOSS/android_vendor_mediatek_ims \
-  vendor/mediatek/ims
+git clone https://github.com/MillenniumOSS/android_vendor_mediatek_ims -b seventeen vendor/mediatek/ims
 
 #Clone Millenium Mediatek Sepol
-clone_if_missing seventeen \
-  https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr \
-  device/mediatek/sepolicy_vndr
+git clone https://github.com/MillenniumOSS/android_device_mediatek_sepolicy_vndr -b seventeen device/mediatek/sepolicy_vndr
 
 #Clone Dolby Atmos (LunarisDolby)
-clone_if_missing 16 \
-  https://github.com/Ghosuto/hardware_dolby \
-  hardware/dolby
+git clone https://github.com/Ghosuto/hardware_dolby -b 16 hardware/dolby
 
 
 RET=0
