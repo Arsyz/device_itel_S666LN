@@ -7,6 +7,12 @@
 # API levels
 PRODUCT_SHIPPING_API_LEVEL := 31
 
+# system_dlkm is shipped with the 6.12 GKI kernel set. In LOS 24.0 Soong
+# controls this partition with PRODUCT_BUILD_SYSTEM_DLKM_IMAGE (which becomes
+# BuildingSystemDlkmImage). Without it, vendor_dlkm's generated kernel-modules
+# dep on system_dlkm-kernel-modules is left undefined and Soong analysis fails.
+PRODUCT_BUILD_SYSTEM_DLKM_IMAGE := true
+
 # Dalvik VM Configuration
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
@@ -22,6 +28,7 @@ AB_OTA_PARTITIONS := \
     odm_dlkm \
     product \
     system \
+    system_dlkm \
     system_ext \
     vbmeta \
     vbmeta_system \
@@ -29,12 +36,6 @@ AB_OTA_PARTITIONS := \
     vendor \
     vendor_boot \
     vendor_dlkm
-
-# system_dlkm is only built when the 6.12 kernel set stages GKI modules there.
-# Keep the OTA partition list in sync with BOARD_USES_SYSTEM_DLKMIMAGE.
-ifeq ($(BOARD_USES_SYSTEM_DLKMIMAGE),true)
-AB_OTA_PARTITIONS += system_dlkm
-endif
 
 AB_OTA_POSTINSTALL_CONFIG += \
     RUN_POSTINSTALL_system=true \
