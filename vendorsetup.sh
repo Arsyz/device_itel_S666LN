@@ -3,9 +3,6 @@
 #Clone Device Kernel Tree (branch beta, kernel prebuilt 6.12)
 git clone -b lineage-24.0-beta https://github.com/TatankSutarman/device_itel_S666LN-kernel device/itel/S666LN-kernel
 
-#Clone Common Kernel Tree
-git clone -b seventeen https://github.com/MillenniumOSS/android_device_millennium_common-kernel device/millennium/common-kernel
-
 #Clone Vendor Tree (branch beta)
 git clone -b lineage-24.0-beta https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
