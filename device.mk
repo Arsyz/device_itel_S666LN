@@ -22,7 +22,6 @@ AB_OTA_PARTITIONS := \
     odm_dlkm \
     product \
     system \
-    system_dlkm \
     system_ext \
     vbmeta \
     vbmeta_system \
@@ -30,6 +29,12 @@ AB_OTA_PARTITIONS := \
     vendor \
     vendor_boot \
     vendor_dlkm
+
+# system_dlkm is only built when the 6.12 kernel set stages GKI modules there.
+# Keep the OTA partition list in sync with BOARD_USES_SYSTEM_DLKMIMAGE.
+ifeq ($(BOARD_USES_SYSTEM_DLKMIMAGE),true)
+AB_OTA_PARTITIONS += system_dlkm
+endif
 
 AB_OTA_POSTINSTALL_CONFIG += \
     RUN_POSTINSTALL_system=true \
