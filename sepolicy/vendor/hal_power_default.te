@@ -42,4 +42,10 @@ allow hal_power_default appdomain:process { getsched setsched };
 allow hal_power_default surfaceflinger:process setsched;
 allow hal_power_default system_server:process setsched;
 allow hal_power_default hal_graphics_composer_default:process setsched;
-dontaudit hal_power_default self:capability dac_override;
+
+# The cpufreq attributes used to be owned by system:system 0644, which this HAL
+# (root:system, without CAP_DAC_OVERRIDE) could not write, so every cpufreq hint
+# in powerhint.json silently failed with fd: -1. init.mt6789.power.rc now re-owns
+# them to root:system 0664 once the cpufreq modules are loaded, so the DAC denial
+# is fixed and the dontaudit that used to hide it is dropped so that any remaining
+# DAC failure stays visible in the logs.

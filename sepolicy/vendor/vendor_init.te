@@ -12,11 +12,20 @@ allow vendor_init sysfs_dvfsrc_devfreq:file rw_file_perms;
 allow vendor_init proc_sched:file w_file_perms;
 dontaudit vendor_init vendor_userdir_file:dir write;
 
+# cpufreq attributes come from mediatek_cpufreq_hw.ko / cpufreq_sugov_ext.ko,
+# which are inserted after late-fs. vendor_init has to re-own and re-mode them
+# (setattr) before the power HAL can drive them, and writes the boot perf tune.
+allow vendor_init sysfs_devices_system_cpu:dir r_dir_perms;
+allow vendor_init sysfs_devices_system_cpu:file rw_file_perms;
+allow vendor_init sysfs_devices_system_cpu:file setattr;
+
 
 set_prop(vendor_init, vendor_mtk_audiohal_prop)
 set_prop(vendor_init, vendor_mtk_audio_prop)
 set_prop(vendor_init, vendor_camera_prop)
 set_prop(vendor_init, vendor_mtk_camera_prop)
+# init.mt6789.power.rc advertises hint processing at sys.boot_completed
+set_prop(vendor_init, vendor_power_prop)
 get_prop(vendor_init, vts_status_prop)
 rw_dir_file(vendor_init, sysfs_leds)
 allow vendor_init mtk_radio_device:lnk_file unlink;
