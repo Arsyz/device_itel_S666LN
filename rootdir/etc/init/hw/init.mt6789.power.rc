@@ -61,10 +61,15 @@ on init
     write /sys/block/sdc/queue/scheduler mq-deadline
 
     # update cpus for cpuset cgroup
+    # foreground/foreground_window hold surfaceflinger and the graphics HALs
+    # (surfaceflinger runs in the foreground cgroup, not in top-app), so they
+    # must see both super cores. They were capped at 0-6, which on this
+    # 6xA55 + 2xA76 SoC left the compositor with a single big core while
+    # cpu7 sat under 60% busy.
     write /dev/cpuset/background/cpus 0-3
     write /dev/cpuset/camera-daemon/cpus 0-7
-    write /dev/cpuset/foreground/cpus 0-6
-    write /dev/cpuset/foreground_window/cpus 0-6
+    write /dev/cpuset/foreground/cpus 0-7
+    write /dev/cpuset/foreground_window/cpus 0-7
     write /dev/cpuset/restricted/cpus 0-3
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/top-app/cpus 0-7
@@ -77,8 +82,14 @@ on init
     write /proc/sys/kernel/sched_wakeup_granularity_ns 2000000
 
     # GPU tuning
-    write /sys/kernel/ged/hal/loading_base_dvfs_step 259
-    write /sys/kernel/ged/hal/dvfs_loading_mode 0
+    # Keep GED on the OPP table's own defaults. The previous write of
+    # loading_base_dvfs_step 259 is not a valid step for this 45-entry table
+    # (the table's own default is 4) and dvfs_loading_mode was being forced
+    # away from the mode the vendor GED config selects. Measured on this
+    # kernel: the GPU never left 390 MHz while SurfaceFlinger's blur
+    # composition needed up to 10.75 ms per frame, i.e. more than one 8.33 ms
+    # vsync. dvfs_loading_mode is left untouched on purpose.
+    write /sys/kernel/ged/hal/loading_base_dvfs_step 4
 
 on post-fs-data
     # ZRAM Setup
