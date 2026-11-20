@@ -147,7 +147,8 @@
         "650000",
         "500000"
       ],
-      "DefaultIndex": 0
+      "DefaultIndex": 0,
+      "ResetOnInit": true
     },
     {
       "Name": "CPUEfficiencyClusterMinFreq",
@@ -178,7 +179,7 @@
         "650000",
         "500000"
       ],
-      "DefaultIndex": 23
+      "ResetOnInit": true
     },
     {
       "Name": "CPUSuperClusterMaxFreq",
@@ -201,7 +202,8 @@
         "800000",
         "725000"
       ],
-      "DefaultIndex": 0
+      "DefaultIndex": 0,
+      "ResetOnInit": true
     },
     {
       "Name": "CPUSuperClusterMinFreq",
@@ -224,7 +226,7 @@
         "800000",
         "725000"
       ],
-      "DefaultIndex": 15
+      "ResetOnInit": true
     },
     {
       "Name": "CciFreq",
@@ -240,34 +242,33 @@
       "Name": "FGUclampMin",
       "Path": "/dev/cpuctl/foreground/cpu.uclamp.min",
       "Values": [
-        "0",
+        "30",
         "10",
-        "30"
+        "0"
       ],
-      "DefaultIndex": 0,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
       "Name": "TAUclampMin",
       "Path": "/dev/cpuctl/top-app/cpu.uclamp.min",
       "Values": [
-        "10",
+        "100",
         "30",
-        "40",
-        "100"
+        "10"
       ],
-      "DefaultIndex": 0,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
       "Name": "CAMUClampBoost",
       "Path": "/dev/cpuctl/camera-daemon/cpu.uclamp.min",
       "Values": [
-        "70",
+        "100",
         "80",
-        "100"
+        "70"
       ],
-      "DefaultIndex": 0,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
@@ -325,13 +326,13 @@
     {
       "PowerHint": "DISPLAY_CHANGE",
       "Node": "CPUEfficiencyClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 1250,
       "Value": "2000000"
     },
     {
       "PowerHint": "DISPLAY_CHANGE",
       "Node": "CPUSuperClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 1250,
       "Value": "2000000"
     },
     {
@@ -415,14 +416,14 @@
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUEfficiencyClusterMinFreq",
-      "Duration": 3000,
-      "Value": "1500000"
+      "Duration": 1500,
+      "Value": "1350000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUSuperClusterMinFreq",
-      "Duration": 3000,
-      "Value": "1600000"
+      "Duration": 1500,
+      "Value": "1400000"
     },
     {
       "PowerHint": "INTERACTION",
@@ -433,19 +434,19 @@
     {
       "PowerHint": "INTERACTION",
       "Node": "TAUclampMin",
-      "Duration": 6000,
+      "Duration": 5000,
       "Value": "30"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "GpuPwrLevel",
-      "Duration": 2000,
+      "Duration": 1500,
       "Value": "0"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CciFreq",
-      "Duration": 2000,
+      "Duration": 1500,
       "Value": "1"
     },
     {
@@ -491,6 +492,18 @@
       "Value": "0"
     },
     {
+      "PowerHint": "LAUNCH",
+      "Node": "GpuDvfsTimerMargin",
+      "Duration": 2000,
+      "Value": "18743356"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "GpuDvfsLoadingStep",
+      "Duration": 2000,
+      "Value": "771"
+    },
+    {
       "PowerHint": "CAMERA_LAUNCH",
       "Node": "CAMUClampBoost",
       "Duration": 1000,
@@ -505,13 +518,13 @@
     {
       "PowerHint": "EXPENSIVE_RENDERING",
       "Node": "CPUSuperClusterMinFreq",
-      "Duration": 4000,
+      "Duration": 1000,
       "Value": "2000000"
     },
     {
       "PowerHint": "EXPENSIVE_RENDERING",
       "Node": "CPUEfficiencyClusterMinFreq",
-      "Duration": 4000,
+      "Duration": 1000,
       "Value": "1900000"
     },
     {
@@ -530,12 +543,24 @@
       "PowerHint": "EXPENSIVE_RENDERING",
       "Node": "TAUclampMin",
       "Duration": 0,
-      "Value": "40"
+      "Value": "30"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "GpuDvfsTimerMargin",
+      "Duration": 0,
+      "Value": "50"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "GpuDvfsLoadingStep",
+      "Duration": 0,
+      "Value": "15"
     },
     {
       "PowerHint": "EXPENSIVE_RENDERING",
       "Node": "MemFreq",
-      "Duration": 5000,
+      "Duration": 4000,
       "Value": "4266000000"
     },
     {
@@ -573,7 +598,7 @@
       "SamplingWindow_P": 1,
       "SamplingWindow_I": 0,
       "SamplingWindow_D": 1,
-      "ReportingRateLimitNs": 8333333,
+      "ReportingRateLimitNs": 83333330,
       "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 15.0,
       "HeuristicBoost_On": true,
