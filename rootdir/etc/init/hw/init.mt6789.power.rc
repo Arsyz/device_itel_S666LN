@@ -208,8 +208,9 @@ on property:sys.boot_completed=1
     write /dev/cpuctl/dex2oat/cpu.shares 512
     
     # Uclamp tuning
+    # Do not clamp uclamp.min globally: 128 caps every task and kills ADPF
+    # and the other uclamp boosts (same fix as lineage-24.0-rebase).
     write /proc/sys/kernel/sched_util_clamp_min_rt_default 96
-    write /proc/sys/kernel/sched_util_clamp_min 128
 
     # Configure DVFS
     write /sys/kernel/ged/hal/dvfs_margin_value 130
