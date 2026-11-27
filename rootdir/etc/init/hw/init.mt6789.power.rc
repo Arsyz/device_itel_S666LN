@@ -74,6 +74,16 @@ on init
     # validated on lineage-24.0-rebase; dvfs_loading_mode is left untouched.
     write /sys/kernel/ged/hal/loading_base_dvfs_step 4
 
+# Android 16 puts surfaceflinger in /dev/cpuset/surfaceflinger instead of
+# /foreground, and framework init.rc hard-codes that group's cpus to 2-5.
+# The compositor and its RenderEngine then never see either A76 core, which
+# measured >2 CPU-seconds per 3 s QS gesture and 18-82 missed SF frames per
+# app open/close round. Override it when surfaceflinger starts: this has to
+# be a property trigger, because framework init.rc is parsed after the
+# vendor rc and would overwrite an `on init` write with 2-5 again.
+on property:init.svc.surfaceflinger=running
+    write /dev/cpuset/surfaceflinger/cpus 0-7
+
 on post-fs-data
     # ZRAM Setup
     write /sys/block/zram0/comp_algorithm lz4
