@@ -472,6 +472,7 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/mediatek \
     hardware/mediatek/libmtkperf_client \
     hardware/mediatek/libaedv \
+    hardware/mediatek/wlan/wifi_hal \
     hardware/google/interfaces \
     hardware/google/pixel \
     hardware/millennium \
@@ -524,7 +525,7 @@ PRODUCT_PACKAGES += \
 # Wi-Fi
 $(call soong_config_set_bool,mediatek_wifi_hal,use_pre_u_qpr2_struct,true)
 PRODUCT_PACKAGES += \
-    libwifi-hal-wrapper \
+    libwifi-hal-mediatek \
     android.hardware.wifi-service \
     wpa_supplicant \
     hostapd \
