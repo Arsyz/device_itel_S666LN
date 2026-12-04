@@ -7,7 +7,7 @@ git clone -b sixteen https://github.com/KimelaZX/device_itel_S666LN-kernel devic
 git clone -b sixteen-qpr2 https://github.com/MillenniumOSS/android_device_millennium_common-kernel device/millennium/common-kernel
 
 #Clone Vendor Tree
-git clone -b lineage-23.2 https://github.com/arundaya-project/vendor_itel_S666LN vendor/itel/S666LN
+git clone -b lineage-23.2-rebase https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
 
 #Clone Hardware Mediatek Tree
 git clone -b sixteen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
