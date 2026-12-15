@@ -1,10 +1,10 @@
 #!/bin/bash
 
 #Clone Device Kernel Tree (branch beta, kernel prebuilt 6.12)
-git clone -b lineage-24.0-beta https://github.com/TatankSutarman/device_itel_S666LN-kernel device/itel/S666LN-kernel
+git clone -b lineage-24.0-beta https://github.com/Arsyz/device_itel_S666LN-kernel device/itel/S666LN-kernel
 
 #Clone Vendor Tree (branch beta)
-git clone -b lineage-24.0-beta https://github.com/TatankSutarman/vendor_itel_S666LN vendor/itel/S666LN
+git clone -b lineage-24.0-beta https://github.com/Arsyz/vendor_itel_S666LN vendor/itel/S666LN
 
 #Clone Hardware Mediatek Tree
 git clone -b seventeen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
