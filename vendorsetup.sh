@@ -10,7 +10,7 @@ git clone -b sixteen-qpr2 https://github.com/MillenniumOSS/android_device_millen
 git clone -b lineage-23.2-rebase https://github.com/Arsyz/vendor_itel_S666LN vendor/itel/S666LN
 
 #Clone Hardware Mediatek Tree
-git clone -b sixteen https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
+git clone -b sixteen-staging2 https://github.com/MillenniumOSS/android_hardware_mediatek hardware/mediatek
 
 #Clone Hardware Millenium Tree
 git clone https://github.com/MillenniumOSS/android_hardware_millennium -b sixteen-no_vndk hardware/millennium
