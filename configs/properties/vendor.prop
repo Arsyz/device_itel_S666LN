@@ -64,6 +64,7 @@ vendor.debug.tran_cam_dynamic_fps=0
 vendor.mtk.camera.app.fd.video=1
 
 # Charger
+ro.charger.enable_suspend=true
 ro.vendor.mtk_fast_charging_support=1
 
 # Connsys
