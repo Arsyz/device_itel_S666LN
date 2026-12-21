@@ -75,6 +75,15 @@ for filename in ("vendor_boot.modules.load", "vendor_boot.modules.load.recovery"
             require("panel_s666ln.ko" in items and dep in items and
                     items.index(dep) < items.index("panel_s666ln.ko"), f"{filename}: check {dep}")
         require("log_store.ko" not in items, f"{filename}: premature log_store")
+        if filename.endswith(".recovery"):
+            require("tkcore.ko" in items and "spi_mt65xx.ko" in items and
+                    items.index("tkcore.ko") < items.index("spi_mt65xx.ko"),
+                    f"{filename}: check tkcore before SPI")
+            for touch in ("td4160.ko", "focaltech_noflash_common.ko"):
+                require(touch in items and "spi_mt65xx.ko" in items and "tran_touch.ko" in items and
+                        items.index("spi_mt65xx.ko") < items.index(touch) and
+                        items.index("tran_touch.ko") < items.index(touch),
+                        f"{filename}: check SPI and tran_touch before {touch}")
         for pump in ("hl7138.ko", "sc8548.ko"):
             order = ("charger_class.ko", pump, "mtk_tran_tc30.ko")
             require(all(x in items for x in order) and

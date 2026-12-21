@@ -43,7 +43,9 @@ The panel driver uses timings and DSI sequences from the local RS4 beta
 ramdisk modules, with the selected panel determined by the DSI endpoint.
 Test cold boot, display sleep/wake, brightness and 60/90/120 Hz on both
 panel variants. `tran_touch` selects FT8057S or TD4160 from the active panel.
-TD4160 requires `/vendor/firmware/td4160_lce_fw.img` and loads from vendor_dlkm.
+Android loads both controller modules from vendor_dlkm. Recovery loads them
+after `spi_mt65xx` from vendor_boot. Keep `ft8057s_dpt_fw.bin` and
+`td4160_lce_fw.img` in `/vendor/firmware` and the ramdisk's `/lib/firmware`.
 Check touch input and suspend/resume after firmware download on both variants.
 The HL7138 family and SC8548 drivers probe alternative charge pumps before
 `mtk_tran_tc30`. Verify the actual chip ID, ADC readings and fault handling

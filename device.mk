@@ -561,7 +561,10 @@ PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 # Kernel
 # Product copy rules are collected before BoardConfig.mk is evaluated.
+# Recovery probes no-flash touch controllers before /vendor is available.
 PRODUCT_COPY_FILES += \
+    vendor/itel/S666LN/proprietary/vendor/firmware/ft8057s_dpt_fw.bin:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/firmware/ft8057s_dpt_fw.bin \
+    vendor/itel/S666LN/proprietary/vendor/firmware/td4160_lce_fw.img:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/firmware/td4160_lce_fw.img \
     kernel/platform/kernel-6.12/common/S666LN/vendor_boot.modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery
 
 PRODUCT_ENABLE_UFFD_GC := true
