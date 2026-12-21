@@ -5,9 +5,10 @@
 #
 
 DEVICE_PATH := device/itel/S666LN
-KERNEL_PATH := $(DEVICE_PATH)-kernel
 CONFIGS_PATH := $(DEVICE_PATH)/configs
-COMMON_GKI_PATH := $(KERNEL_PATH)/kernel-headers
+
+# Kernel source tree (Kleaf in-tree build, kernel/platform/kernel-6.12)
+S666LN_KERNEL_TREE := kernel/platform/kernel-6.12/common/S666LN
 
 # Architecture
 TARGET_ARCH := arm64
@@ -49,6 +50,8 @@ BOARD_BOOT_HEADER_VERSION := 4
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_KERNEL_SEPARATED_DTBO := true
+# Remove the stale dtbo.img before Soong runs its globs, so the glob result stays unchanged and the analysis is not repeated.
+$(shell rm -f $(or $(OUT_DIR),out)/target/product/S666LN/obj/DTBO_OBJ/arch/arm64/boot/dtbo.img)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_CMDLINE += bootopt=64S3,32N2,64N2
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
@@ -79,10 +82,6 @@ TARGET_NO_BOOTLOADER := true
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
-# DTB
-BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
-BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
-
 # Display
 TARGET_SCREEN_DENSITY := 320
 
@@ -94,39 +93,31 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,tru
 
 
 # Kernel
-# lineage-24.0-beta: use the 6.12 kernel set instead of the old Millennium
-# chihiro 5.10 prebuilt. The 6.12 Image.gz and the device .ko files are
-# produced by Kleaf and must be staged in device/itel/S666LN-kernel together
-# with the DTB/DTBO and the load lists below.
-TARGET_NO_KERNEL_OVERRIDE := true
-LOCAL_KERNEL := $(KERNEL_PATH)/Image.gz
-PRODUCT_COPY_FILES += \
-	$(LOCAL_KERNEL):kernel
+# LineageOS kernel-platform (Kleaf) build: Image.gz, DTB and all modules are
+# built in-tree from kernel/platform/kernel-6.12 (manifest snippet
+# kernel-6.12.xml maps kernel/platform/kernel-6.12/common -> the S666LN tree).
+TARGET_KERNEL_VERSION := 6.12
+TARGET_KERNEL_PLATFORM_TARGET := S666LN
+TARGET_KERNEL_SOURCE := common/S666LN
+BOARD_KERNEL_IMAGE_NAME := Image.gz
+
+# No system_dlkm: mixed mode is off, and SYSTEM_KERNEL_DEPMOD_STAGING_DIR must name an existing, empty directory.
+TARGET_KERNEL_MIXED_MODE := false
+SYSTEM_KERNEL_DEPMOD_STAGING_DIR := $(DEVICE_PATH)/configs/depmod_empty
+
+BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES := true
+BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
 # Kernel modules
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/ramdisk/modules.load))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(KERNEL_PATH)/ramdisk/, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD))
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_boot.modules.load))
+# Add recovery modules to vendor ramdisk
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_boot.modules.load.recovery))
+# Vendor Dlkm modules
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_dlkm.modules.load))
 
-# Also add recovery modules to vendor ramdisk
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/ramdisk/modules.load.recovery))
-RECOVERY_MODULES := $(addprefix $(KERNEL_PATH)/ramdisk/, $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
-
-# Prevent duplicated entries (to solve duplicated build rules problem)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES) $(RECOVERY_MODULES))
-
-# Vendor modules (installed to vendor_dlkm)
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_dlkm/modules.load))
-BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_dlkm/*.ko)
-
-# GKI modules (installed to system_dlkm) — enabled only when the 6.12 set
-# stages them. Keep Image.gz, GKI modules, device modules and DTBO paired.
-S666LN_GKI_SYSTEM_MODULES_DIR := $(KERNEL_PATH)/system_dlkm/flatten/lib/modules
-ifneq ($(wildcard $(S666LN_GKI_SYSTEM_MODULES_DIR)),)
-BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/system_dlkm/modules.load))
-BOARD_SYSTEM_KERNEL_MODULES := $(addprefix $(S666LN_GKI_SYSTEM_MODULES_DIR)/,$(BOARD_SYSTEM_KERNEL_MODULES_LOAD))
-BOARD_SYSTEM_DLKM_SRC :=
-BOARD_USES_SYSTEM_DLKMIMAGE := true
-endif
+BOOT_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
+PRODUCT_COPY_FILES += \
+	$(S666LN_KERNEL_TREE)/vendor_boot.modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery
 
 # Graphics
 TARGET_USES_VULKAN := true
@@ -140,7 +131,7 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_SUPER_PARTITION_SIZE := 9126805504
 BOARD_SUPER_PARTITION_GROUPS := mtk_dynamic_partitions
 
-BOARD_MTK_DYNAMIC_PARTITIONS_PARTITION_LIST := odm_dlkm product system system_dlkm system_ext vendor vendor_dlkm
+BOARD_MTK_DYNAMIC_PARTITIONS_PARTITION_LIST := odm_dlkm product system system_ext vendor vendor_dlkm
 BOARD_MTK_DYNAMIC_PARTITIONS_SIZE := 9122611200
 
 BOARD_EROFS_PCLUSTER_SIZE := 262144
@@ -161,13 +152,11 @@ endif
 BOARD_ODM_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
-BOARD_SYSTEM_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
 
 -include vendor/lineage/config/BoardConfigReservedSize.mk
 
 TARGET_COPY_OUT_ODM_DLKM := odm_dlkm
 TARGET_COPY_OUT_PRODUCT := product
-TARGET_COPY_OUT_SYSTEM_DLKM := system_dlkm
 TARGET_COPY_OUT_SYSTEM_EXT := system_ext
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
@@ -222,7 +211,7 @@ BOARD_AVB_BOOT_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_BOOT_ROLLBACK_INDEX := 1
 BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 1
 
-BOARD_AVB_VBMETA_SYSTEM := product system system_dlkm system_ext
+BOARD_AVB_VBMETA_SYSTEM := product system system_ext
 BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := 1
@@ -237,7 +226,6 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
 BOARD_AVB_ODM_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_PRODUCT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_SYSTEM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
-BOARD_AVB_SYSTEM_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_SYSTEM_EXT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_VENDOR_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
 BOARD_AVB_VENDOR_DLKM_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
@@ -272,8 +260,6 @@ WIFI_HAL_INTERFACE_COMBINATIONS += ,{{{STA}, 1}, {{P2P}, 1}}
 WIFI_HAL_INTERFACE_COMBINATIONS += ,{{{STA}, 1}, {{NAN}, 1}}
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
-# Workaround to make lineage's soong generator work
-TARGET_KERNEL_SOURCE := $(COMMON_GKI_PATH)
 
 # Inherit the proprietary files
 include vendor/itel/S666LN/BoardConfigVendor.mk
