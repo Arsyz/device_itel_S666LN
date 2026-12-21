@@ -4,9 +4,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# API levels
-PRODUCT_SHIPPING_API_LEVEL := 31
-
 # Dalvik VM Configuration
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
@@ -563,5 +560,9 @@ $(call inherit-product, vendor/itel/S666LN/S666LN-vendor.mk)
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 # Kernel
+# Product copy rules are collected before BoardConfig.mk is evaluated.
+PRODUCT_COPY_FILES += \
+    kernel/platform/kernel-6.12/common/S666LN/vendor_boot.modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery
+
 PRODUCT_ENABLE_UFFD_GC := true
 PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := false

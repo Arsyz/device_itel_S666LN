@@ -1,7 +1,11 @@
 #!/bin/bash
 
-#Clone Device Kernel Tree (branch beta, kernel prebuilt 6.12)
-git clone -b lineage-24.0-beta https://github.com/Arsyz/device_itel_S666LN-kernel device/itel/S666LN-kernel
+# Kleaf needs repo-managed tools and sources. See README.md for the manifest.
+if [[ ! -x kernel/platform/kernel-6.12/tools/bazel ||
+      ! -f kernel/platform/kernel-6.12/common/S666LN/modules/panel_s666ln/panel_s666ln.c ]]; then
+  echo "S666LN: sync the matching kernel platform first (see device/itel/S666LN/README.md)." >&2
+  return 1 2>/dev/null || exit 1
+fi
 
 #Clone Vendor Tree (branch beta)
 git clone -b lineage-24.0-beta https://github.com/Arsyz/vendor_itel_S666LN vendor/itel/S666LN

@@ -7,9 +7,6 @@
 DEVICE_PATH := device/itel/S666LN
 CONFIGS_PATH := $(DEVICE_PATH)/configs
 
-# Kernel source tree (Kleaf in-tree build, kernel/platform/kernel-6.12)
-S666LN_KERNEL_TREE := kernel/platform/kernel-6.12/common/S666LN
-
 # Architecture
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-2a-dotprod
@@ -54,6 +51,7 @@ BOARD_KERNEL_SEPARATED_DTBO := true
 $(shell rm -f $(or $(OUT_DIR),out)/target/product/S666LN/obj/DTBO_OBJ/arch/arm64/boot/dtbo.img)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_CMDLINE += bootopt=64S3,32N2,64N2
+BOARD_KERNEL_CMDLINE += deferred_probe_timeout=3
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += androidboot.serialconsole=0
 BOARD_KERNEL_CMDLINE += sysctl.kernel.sched_pelt_multiplier=4
@@ -99,6 +97,8 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,tru
 TARGET_KERNEL_VERSION := 6.12
 TARGET_KERNEL_PLATFORM_TARGET := S666LN
 TARGET_KERNEL_SOURCE := common/S666LN
+S666LN_KERNEL_TREE := kernel/platform/kernel-$(TARGET_KERNEL_VERSION)/$(TARGET_KERNEL_SOURCE)
+TARGET_DTB_LIST_WILDCARD := S666LN
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 
 # No system_dlkm: mixed mode is off, and SYSTEM_KERNEL_DEPMOD_STAGING_DIR must name an existing, empty directory.
@@ -108,16 +108,18 @@ SYSTEM_KERNEL_DEPMOD_STAGING_DIR := $(DEVICE_PATH)/configs/depmod_empty
 BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES := true
 BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
-# Kernel modules
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_boot.modules.load))
-# Add recovery modules to vendor ramdisk
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_boot.modules.load.recovery))
-# Vendor Dlkm modules
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(S666LN_KERNEL_TREE)/vendor_dlkm.modules.load))
+# Fail before packaging if repo sync left us with the generic common kernel.
+define s666ln-load-list
+$(strip $(or $(strip $(shell cat $(S666LN_KERNEL_TREE)/$(1))),$(error Missing or empty $(S666LN_KERNEL_TREE)/$(1); sync the RS4 kernel platform)))
+endef
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load)
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load.recovery)
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_dlkm.modules.load)
+
+$(foreach list,BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD,\
+    $(if $(filter panel_s666ln.ko,$($(list))),,$(error $(list) lacks panel_s666ln.ko; use the matching RS4 kernel)))
 
 BOOT_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
-PRODUCT_COPY_FILES += \
-	$(S666LN_KERNEL_TREE)/vendor_boot.modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery
 
 # Graphics
 TARGET_USES_VULKAN := true

@@ -1,5 +1,46 @@
 # Device tree for the itel RS4 (S666LN)
 
+## LineageOS 24 beta2: kernel 6.12
+
+This is an experimental bring-up. The device tree requires the **matching
+S666LN kernel changes** (including the symlink repair and `panel_s666ln`).
+Use Linux and a case-sensitive filesystem. Copying a Windows checkout can
+turn kernel header symlinks into plain text.
+
+From the root of a LineageOS checkout with the 6.12 manifest snippet:
+
+```sh
+dt=device/itel/S666LN
+common=kernel/platform/kernel-6.12/common
+mkdir -p .repo/local_manifests
+python3 "$dt/tools/kernel_manifest.py" > .repo/local_manifests/rs4-kernel.xml
+repo sync -c kernel/platform/kernel-6.12
+```
+
+If the parent manifest already includes the 6.12 platform, generate the XML
+with `--existing-platform` instead. If it already maps `common` to the RS4
+kernel, skip manifest generation. The generator uses the ROM's `aosp` remote.
+When using the original GitHub revisions, apply the local kernel patches in
+order with `git -C "$common" am /absolute/path/to/kernel/*.patch` after sync.
+The prebuilt `device/itel/S666LN-kernel` tree is not used.
+
+```sh
+python3 "$dt/tools/check_kernel.py" "$common"
+# After selecting lineage_S666LN-userdebug with the ROM's lunch release:
+m bootimage vendorbootimage dtboimage vendor_dlkmimage
+python3 "$dt/tools/check_kernel.py" "$common" --dist "$ANDROID_PRODUCT_OUT/obj/KERNEL_OBJ"
+```
+
+The source check compares module names, build inputs and panel compatibles.
+The dist check additionally verifies output files. Neither tests hardware.
+Keep the vendor tree on `lineage-24.0-beta` for the RS4 firmware.
+The panel driver uses timings and DSI sequences from the local RS4 beta
+ramdisk modules, with the selected panel determined by the DSI endpoint.
+Test cold boot, display sleep/wake, brightness and 60/90/120 Hz on both
+panel variants. FT8057S touch needs device testing; TD4160 touch and the
+SC8548 charge pump still need compatible drivers. Do not assume fast charging
+or recovery touch works.
+
 ## Device specifications
 
 | Basic                   | Spec                                                        |
