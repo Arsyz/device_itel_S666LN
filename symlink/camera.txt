@@ -301,7 +301,6 @@ lib64/lib3a.sensors.color.so
 lib64/lib3a.sensors.flicker.so
 lib64/libaaa_ltm.so
 lib64/libaaa_ltmx.so
-lib64/libacdk.so
 lib64/libaiawb_moon.so
 lib64/libaiawb_p1ggm.so
 lib64/libaiawb_sun.so
@@ -343,7 +342,6 @@ lib64/libimageio_plat_pipe.so
 lib64/libitdfacebeauty.so
 lib64/liblpcnr.so
 lib64/libmagicsky_64.so
-lib64/libmnl.so
 lib64/libmorpho_HDSR.so
 lib64/libmorpho_video_stabilizer.so
 lib64/libmpbase.so
