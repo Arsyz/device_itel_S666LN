@@ -37,9 +37,12 @@ Keep the vendor tree on `lineage-24.0-beta` for the RS4 firmware.
 The panel driver uses timings and DSI sequences from the local RS4 beta
 ramdisk modules, with the selected panel determined by the DSI endpoint.
 Test cold boot, display sleep/wake, brightness and 60/90/120 Hz on both
-panel variants. FT8057S touch needs device testing; TD4160 touch and the
-SC8548 charge pump still need compatible drivers. Do not assume fast charging
-or recovery touch works.
+panel variants. `tran_touch` selects FT8057S or TD4160 from the active panel.
+TD4160 requires `/vendor/firmware/td4160_lce_fw.img` and loads from vendor_dlkm.
+Check touch input and suspend/resume after firmware download on both variants.
+The HL7138 family and SC8548 drivers probe alternative charge pumps before
+`mtk_tran_tc30`. Verify the actual chip ID, ADC readings and fault handling
+on hardware. Fast charging and recovery touch remain unverified.
 
 ## Device specifications
 

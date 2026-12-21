@@ -75,6 +75,14 @@ for filename in ("vendor_boot.modules.load", "vendor_boot.modules.load.recovery"
             require("panel_s666ln.ko" in items and dep in items and
                     items.index(dep) < items.index("panel_s666ln.ko"), f"{filename}: check {dep}")
         require("log_store.ko" not in items, f"{filename}: premature log_store")
+        for pump in ("hl7138.ko", "sc8548.ko"):
+            order = ("charger_class.ko", pump, "mtk_tran_tc30.ko")
+            require(all(x in items for x in order) and
+                    items.index(order[0]) < items.index(pump) < items.index(order[2]),
+                    f"{filename}: check {pump} load order")
+    else:
+        for touch in ("td4160.ko", "focaltech_noflash_common.ko"):
+            require(touch in items, f"{filename}: missing {touch}")
     required.update(items)
     print(f"{filename}: {len(items)}")
 
