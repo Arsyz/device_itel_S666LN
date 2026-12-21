@@ -7,7 +7,14 @@ S666LN kernel changes** (including the symlink repair and `panel_s666ln`).
 Use Linux and a case-sensitive filesystem. Copying a Windows checkout can
 turn kernel header symlinks into plain text.
 
-From the root of a LineageOS checkout with the 6.12 manifest snippet:
+From the ROM root, run `. build/envsetup.sh` in Bash. Look for
+`S666LN: checking device dependencies`. If the ROM skips vendor setup
+scripts, run `bash device/itel/S666LN/vendorsetup.sh` directly.
+This clones missing vendor and hardware trees, preserves existing checkouts,
+and warns if Kleaf is missing. The legacy external patches are opt-in:
+review them before running `S666LN_APPLY_PATCHES=1 bash device/itel/S666LN/vendorsetup.sh`.
+
+Sync Kleaf separately from the root of a LineageOS checkout with the 6.12 manifest snippet:
 
 ```sh
 dt=device/itel/S666LN
@@ -20,8 +27,6 @@ repo sync -c kernel/platform/kernel-6.12
 If the parent manifest already includes the 6.12 platform, generate the XML
 with `--existing-platform` instead. If it already maps `common` to the RS4
 kernel, skip manifest generation. The generator uses the ROM's `aosp` remote.
-When using the original GitHub revisions, apply the local kernel patches in
-order with `git -C "$common" am /absolute/path/to/kernel/*.patch` after sync.
 The prebuilt `device/itel/S666LN-kernel` tree is not used.
 
 ```sh
