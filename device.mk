@@ -418,7 +418,8 @@ PRODUCT_PACKAGES += \
 # Power | Dummy mtkperf lib
 PRODUCT_PACKAGES += \
     libmtkperf_client_vendor \
-    libmtkperf_client
+    libmtkperf_client \
+    libpowerhalwrap_vendor
 
 # Power configurations
 PRODUCT_COPY_FILES += \
@@ -459,7 +460,9 @@ PRODUCT_PACKAGES += \
     android.frameworks.sensorservice@1.0.vendor:64 \
     android.hardware.sensors-service.multihal \
     android.hardware.sensors@2.0-subhal-impl-1.0 \
-    android.hardware.sensors@2.0-ScopedWakelock.vendor:64
+    android.hardware.sensors@2.0-ScopedWakelock.vendor:64 \
+    sensors.dynamic_sensor_hal \
+    sensors.dynamic_sensor_hal:64
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/sensors/hals.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensors/hals.conf
@@ -526,7 +529,8 @@ PRODUCT_PACKAGES += \
     libbase_shim \
     libprocessgroup_shim \
     libcamera_metadata_shim \
-    libstagefright_foundation-v33
+    libstagefright_foundation-v33 \
+    libtinyxml2-v34
 
 PRODUCT_PACKAGES += \
     libutils-v31 \
@@ -561,3 +565,10 @@ PRODUCT_COPY_FILES += \
 
 # Inherit the proprietary files
 $(call inherit-product, vendor/itel/S666LN/S666LN-vendor.mk)
+
+# VINTF
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
+# Kernel
+PRODUCT_ENABLE_UFFD_GC := true
+PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := false
