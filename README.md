@@ -11,22 +11,23 @@ From the ROM root, run `. build/envsetup.sh` in Bash. Look for
 `S666LN: checking device dependencies`. If the ROM skips vendor setup
 scripts, run `bash device/itel/S666LN/vendorsetup.sh` directly.
 This clones missing vendor and hardware trees, preserves existing checkouts,
-and warns if Kleaf is missing. The legacy external patches are opt-in:
+and syncs missing Kleaf projects using the ROM's 6.12 snippet and RS4 common
+kernel. The first setup can download several GB. Existing Git checkouts are
+skipped. If the manual DT conflicts with roomservice or a stale repo project
+list, automatic sync stops to protect the checkout. Resolve that conflict
+before running any manual sync. The legacy external patches are opt-in:
 review them before running `S666LN_APPLY_PATCHES=1 bash device/itel/S666LN/vendorsetup.sh`.
 
-Sync Kleaf separately from the root of a LineageOS checkout with the 6.12 manifest snippet:
+To retry setup and validate the kernel from the ROM root:
 
 ```sh
 dt=device/itel/S666LN
 common=kernel/platform/kernel-6.12/common
-mkdir -p .repo/local_manifests
-python3 "$dt/tools/kernel_manifest.py" > .repo/local_manifests/rs4-kernel.xml
-repo sync -c kernel/platform/kernel-6.12
+bash "$dt/vendorsetup.sh"
 ```
 
-If the parent manifest already includes the 6.12 platform, generate the XML
-with `--existing-platform` instead. If it already maps `common` to the RS4
-kernel, skip manifest generation. The generator uses the ROM's `aosp` remote.
+If the parent already provides the platform, setup uses `--existing-platform`
+for a missing common checkout. Verify any existing common checkout yourself.
 The prebuilt `device/itel/S666LN-kernel` tree is not used.
 
 ```sh

@@ -32,11 +32,65 @@ if [[ ! -f vendor/itel/S666LN/S666LN-vendor.mk || ! -f vendor/itel/S666LN/BoardC
   failed=1
 fi
 
-# Kleaf needs repo-managed tools and sources. See README.md for the manifest.
-if [[ ! -x kernel/platform/kernel-6.12/tools/bazel ||
-      ! -f kernel/platform/kernel-6.12/common/S666LN/modules/panel_s666ln/panel_s666ln.c ]]; then
-  echo "S666LN: sync the kernel platform before building (see device/itel/S666LN/README.md)." >&2
-fi
+# Kleaf uses the ROM's tool revisions and repo-created symlinks.
+setup_kernel() {
+  local base=kernel/platform/kernel-6.12 dt=device/itel/S666LN
+  local xml=.repo/local_manifests/rs4-kernel.xml projects path tmp
+  local -a missing=() options=()
+  [[ -d .repo ]] || { echo "S666LN: expected a repo checkout" >&2; return 1; }
+  projects=$(repo list -a -p) || return 1
+  if ! grep -Fxq "$base/common" <<< "$projects" ||
+     [[ ! -e "$base/common/.git" && ! -e "$xml" ]]; then
+    [[ ! -e "$xml" && ! -L "$xml" ]] || {
+      echo "S666LN: check existing $xml and manifest groups" >&2; return 1;
+    }
+    if grep -Fxq "$base/common" <<< "$projects"; then
+      options+=(--existing-platform)
+    elif grep -Fq "$base/" <<< "$projects"; then
+      echo "S666LN: incomplete kernel manifest; check $base" >&2
+      return 1
+    fi
+    mkdir -p .repo/local_manifests || return 1
+    tmp=$(mktemp "$xml.XXXXXXXX") || return 1
+    if ! python3 "$dt/tools/kernel_manifest.py" "${options[@]}" > "$tmp" ||
+       ! ln "$tmp" "$xml"; then
+      rm -f "$tmp"
+      return 1
+    fi
+    rm -f "$tmp"
+    projects=$(repo list -a -p) || return 1
+  fi
+  for path in common build/kernel; do
+    grep -Fxq "$base/$path" <<< "$projects" || {
+      echo "S666LN: missing manifest project $base/$path" >&2; return 1;
+    }
+  done
+  while IFS= read -r path; do
+    [[ "$path" == "$base/"* ]] || continue
+    [[ -e "$path/.git" ]] && continue
+    if [[ -L "$path" || ( -e "$path" && -n "$(ls -A "$path")" ) ]]; then
+      echo "S666LN: refusing to overwrite $path" >&2
+      return 1
+    fi
+    missing+=("$path")
+  done <<< "$projects"
+  if (( ${#missing[@]} )); then
+    # Even a targeted sync can prune projects removed from the manifest.
+    if { [[ -d "$dt/.git" && ! -L "$dt/.git" ]] && grep -Fxq "$dt" <<< "$projects"; } ||
+       { grep -Fxq "$dt" .repo/project.list 2>/dev/null && ! grep -Fxq "$dt" <<< "$projects"; }; then
+      echo "S666LN: conflicting DT registration; skipping sync to protect $dt" >&2
+      return 1
+    fi
+    echo "S666LN: syncing ${#missing[@]} missing kernel projects"
+    repo sync -c -j8 --fail-fast --no-manifest-update "${missing[@]}" || return 1
+  fi
+  [[ -x "$base/tools/bazel" && -s "$base/common/S666LN/vendor_boot.modules.load" &&
+     -f "$base/common/S666LN/modules/panel_s666ln/panel_s666ln.c" ]] || {
+    echo "S666LN: incomplete Kleaf workspace or wrong RS4 common checkout" >&2
+    return 1
+  }
+}
+setup_kernel || failed=1
 exit "$failed"
 ) || { return 1 2>/dev/null || exit 1; }
 
