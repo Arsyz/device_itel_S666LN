@@ -23,6 +23,6 @@ else:
 ET.SubElement(manifest, "remote", name="rs4-kernel", fetch="https://github.com/")
 ET.SubElement(manifest, "project", path=f"{base}/common",
               name="Arsyz/android_kernel_itel_S666LN-6.12", remote="rs4-kernel",
-              revision="android16-6.12", groups="kernel-platform,kernel-platform-612")
+              revision="android16-6.12-common", groups="kernel-platform,kernel-platform-612")
 ET.indent(manifest)
 print(ET.tostring(manifest, encoding="unicode"))
