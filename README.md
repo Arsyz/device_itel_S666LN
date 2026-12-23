@@ -12,7 +12,10 @@ From the ROM root, run `. build/envsetup.sh` in Bash. Look for
 scripts, run `bash device/itel/S666LN/vendorsetup.sh` directly.
 This clones missing vendor and hardware trees, preserves existing checkouts,
 and syncs missing Kleaf projects using the ROM's 6.12 snippet and RS4 common
-kernel. The first setup can download several GB. Existing Git checkouts are
+kernel. If `.repo/manifests/snippets/kernel-6.12.xml` is absent, setup uses
+`tools/snippets/kernel-6.12.xml` from Evolution-X/manifest commit
+`201768fd6815932e6cbbf401733359b3c0291e47` with its own AOSP remote.
+The first setup can download several GB. Existing Git checkouts are
 skipped. If the manual DT conflicts with roomservice or a stale repo project
 list, automatic sync stops to protect the checkout. Resolve that conflict
 before running any manual sync. The legacy external patches are opt-in:
