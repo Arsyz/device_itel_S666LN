@@ -1,6 +1,19 @@
 # Device tree for the itel RS4 (S666LN)
 
-## LineageOS 24 beta2: kernel 6.12
+## Android 17 QPR2 (cp4a): kernel 6.12
+
+This branch targets Evolution X `cnb-q2`, based on `lineage-24.2`. Use
+`lineage-24.0-beta2` for cp2a. It has not been built or booted yet.
+
+```sh
+repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs
+lunch lineage_S666LN-cp4a-userdebug
+```
+
+Compared with the `cnb` sources, the level 7 compatibility matrix is identical,
+every platform file copied by `device.mk` still exists, and the new platform
+SELinux types do not collide with this tree or `device/mediatek/sepolicy_vndr`.
+The vendor and MediaTek dependencies use the same branches as cp2a.
 
 This is an experimental bring-up. The device tree requires the **matching
 S666LN kernel changes** (including the symlink repair and `panel_s666ln`).
