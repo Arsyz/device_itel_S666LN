@@ -32,6 +32,21 @@ if [[ ! -f vendor/itel/S666LN/S666LN-vendor.mk || ! -f vendor/itel/S666LN/BoardC
   failed=1
 fi
 
+# thermal_core only starts on kernel 5.10. The vendor branch is shared with
+# the 5.10 tree, so skip its version check here.
+patch_thermal_core() {
+  local f=vendor/itel/S666LN/proprietary/vendor/bin/thermal_core
+  case "$(md5sum < "$f" | cut -d' ' -f1)" in
+    ebcc40ca50f803b457569b3f5f74322a) return 0 ;;
+    f22c47b44d404f53df10db24b35a5f31) ;;
+    *) echo "S666LN: unexpected $f; not patched" >&2; return 1 ;;
+  esac
+  printf '\023\000\000\024' |
+    dd of="$f" bs=1 seek=$((0x9d48)) conv=notrunc status=none || return 1
+  [[ "$(md5sum < "$f" | cut -d' ' -f1)" == ebcc40ca50f803b457569b3f5f74322a ]]
+}
+patch_thermal_core || failed=1
+
 # Kleaf uses the ROM's tool revisions and repo-created symlinks.
 setup_kernel() {
   local base=kernel/platform/kernel-6.12 dt=device/itel/S666LN
