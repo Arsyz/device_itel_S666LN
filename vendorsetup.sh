@@ -113,7 +113,9 @@ apply_patch() {
 }
 raw=https://raw.githubusercontent.com
 apply_patch external/wpa_supplicant_8 "$raw/KimelaZX/patches/refs/heads/sixteen/external/wpa_supplicant_8/do_not_set_NL80211_WPA_VERSION_3.patch" || failed=1
-apply_patch system/core "$raw/MillenniumOSS/patches/refs/heads/sixteen/system/core/0001-libfs_avb-Allow-LKs-patched-with-fenrir-to-boot-on-A.patch" || failed=1
+# Evolution X carries its own version of the libfs_avb change.
+grep -q 'verified_boot_state == "green"' system/core/fs_mgr/libfs_avb/util.cpp ||
+  apply_patch system/core "$raw/MillenniumOSS/patches/refs/heads/sixteen/system/core/0001-libfs_avb-Allow-LKs-patched-with-fenrir-to-boot-on-A.patch" || failed=1
 apply_patch system/core "$raw/MillenniumOSS/patches/refs/heads/sixteen/system/core/0002-fastbootd-Always-return-false-for-GetDeviceLockStatu.patch" || failed=1
 exit "$failed"
 ) || { return 1 2>/dev/null || exit 1; }
