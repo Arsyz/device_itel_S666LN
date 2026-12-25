@@ -70,6 +70,9 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('android.hardware.security.rkp-V3-ndk.so'),
     'vendor/etc/init/android.hardware.neuralnetworks-shim-service-mtk.rc': blob_fixup()
         .regex_replace('start', 'enable'),
+    # Accept any kernel version instead of only 5.10.
+    'vendor/bin/thermal_core': blob_fixup()
+        .binary_regex_replace(b'\x1f\x01\x09\x6b\x60\x02\x00\x54', b'\x1f\x01\x09\x6b\x13\x00\x00\x14'),
     'vendor/etc/init/init.thermal_core.rc': blob_fixup()
         .regex_replace('ro.vendor.mtk_thermal_2_0', 'vendor.thermal.link_ready'),
     'vendor/etc/vintf/manifest/manifest_media_c2_V1_2_default.xml': blob_fixup()
