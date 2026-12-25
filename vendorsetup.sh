@@ -27,6 +27,35 @@ clone_missing vendor/mediatek/ims MillenniumOSS/android_vendor_mediatek_ims seve
 clone_missing device/mediatek/sepolicy_vndr MillenniumOSS/android_device_mediatek_sepolicy_vndr seventeen
 clone_missing hardware/dolby Ghosuto/hardware_dolby 16
 
+# Android 17 QPR2 build fixes for the repositories above. Each one is skipped
+# when it is already there, so upstream fixes and repeated runs are fine.
+fix_qpr2() {
+  local f=hardware/mediatek/frameworks/telephony-common/Android.bp
+  # telephony-common no longer exposes its aconfig flag classes.
+  grep -q telephony_flags_core_java_lib "$f" ||
+    sed -i 's/^\( *\)"telephony-common",$/&\n\1"telephony_flags_core_java_lib",/' "$f"
+  grep -q telephony_flags_core_java_lib "$f" || return 1
+
+  f=vendor/mediatek/ims/Android.bp
+  # pushBlankBuffersToNativeWindow() moved out of libstagefright.
+  grep -q libstagefright_surface_utils "$f" ||
+    sed -i '/name: "libsink-mtk"/,/^}/ s/^\( *\)"libstagefright_foundation",$/&\n\1"libstagefright_surface_utils",/' "$f"
+  grep -q libstagefright_surface_utils "$f" || return 1
+
+  f=hardware/dolby/LunarisDolby/src/org/lunaris/dolby/ui/screens/ModernEqualizerScreen.kt
+  # Material3 1.5: the anchor needs a type and ExposedDropdownMenu an import.
+  if grep -q '\.menuAnchor()' "$f"; then
+    sed -i 's/\.menuAnchor()/.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)/' "$f"
+    grep -q 'material3\.ExposedDropdownMenu$' "$f" ||
+      sed -i 's/^import androidx\.compose\.material3\.ExposedDropdownMenuBox$/import androidx.compose.material3.ExposedDropdownMenu\nimport androidx.compose.material3.ExposedDropdownMenuAnchorType\n&/' "$f"
+    grep -q 'material3\.ExposedDropdownMenuAnchorType$' "$f" || return 1
+  fi
+}
+fix_qpr2 || {
+  echo "S666LN: could not apply the QPR2 build fixes; check the dependencies." >&2
+  failed=1
+}
+
 if [[ ! -f vendor/itel/S666LN/S666LN-vendor.mk || ! -f vendor/itel/S666LN/BoardConfigVendor.mk ]]; then
   echo "S666LN: incomplete vendor/itel/S666LN; check the lineage-24.0-beta checkout." >&2
   failed=1
