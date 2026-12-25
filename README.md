@@ -1,5 +1,26 @@
 # Device tree for the itel RS4 (S666LN)
 
+## Android 16 (bp4a) with kernel 6.12
+
+Based on `lineage-23.2-rebase3`. Only the kernel integration differs: Kleaf
+builds the kernel, DTB, DTBO and modules from
+`Arsyz/android_kernel_itel_S666LN-6.12` (`android16-6.12-common`). The
+`S666LN-kernel` and `common-kernel` prebuilts are not used. This branch has
+not been built or booted yet.
+
+From the ROM root, on Linux and a case-sensitive filesystem:
+
+```sh
+. build/envsetup.sh   # clones missing dependencies and syncs the kernel platform
+python3 device/itel/S666LN/tools/check_kernel.py
+lunch lineage_S666LN-bp4a-userdebug
+m bootimage vendorbootimage dtboimage vendor_dlkmimage
+```
+
+Existing checkouts are kept, so make sure they use the branches listed in
+`vendorsetup.sh`. The first setup downloads several GB. Set
+`S666LN_BOOT_DEBUG=1` for debuggable userdebug test builds.
+
 ## Device specifications
 
 | Basic                   | Spec                                                        |

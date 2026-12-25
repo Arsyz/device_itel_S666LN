@@ -5,9 +5,7 @@
 #
 
 DEVICE_PATH := device/itel/S666LN
-KERNEL_PATH := $(DEVICE_PATH)-kernel
 CONFIGS_PATH := $(DEVICE_PATH)/configs
-COMMON_GKI_PATH := device/millennium/common-kernel
 
 # Architecture
 TARGET_ARCH := arm64
@@ -49,12 +47,15 @@ BOARD_BOOT_HEADER_VERSION := 4
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_KERNEL_SEPARATED_DTBO := true
+# Remove the stale dtbo.img before Soong runs its globs, so the glob result stays unchanged and the analysis is not repeated.
+$(shell rm -f $(or $(OUT_DIR),out)/target/product/S666LN/obj/DTBO_OBJ/arch/arm64/boot/dtbo.img)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_CMDLINE += bootopt=64S3,32N2,64N2
+BOARD_KERNEL_CMDLINE += deferred_probe_timeout=3
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += androidboot.serialconsole=0
 BOARD_KERNEL_CMDLINE += sysctl.kernel.sched_pelt_multiplier=4
-BOARD_KERNEL_CMDLINE += rcupdate.rcu_expedited=1 rcu_nocbs=all rcutree.enable_rcu_lazy
+BOARD_KERNEL_CMDLINE += rcupdate.rcu_expedited=1 rcu_nocbs=all
 BOARD_KERNEL_CMDLINE += log_buf_len=1024K
 BOARD_KERNEL_CMDLINE += cgroup.memory=nokmem
 
@@ -79,10 +80,6 @@ TARGET_NO_BOOTLOADER := true
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
-# DTB
-BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
-BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
-
 # Display
 TARGET_SCREEN_DENSITY := 320
 
@@ -97,25 +94,35 @@ TARGET_USES_VULKAN := true
 
 
 # Kernel
-TARGET_NO_KERNEL_OVERRIDE := true
-LOCAL_KERNEL := $(COMMON_GKI_PATH)/chihiro/Image.gz
-PRODUCT_COPY_FILES += \
-	$(LOCAL_KERNEL):kernel
+# LineageOS kernel-platform (Kleaf) build: Image.gz, DTB and all modules are
+# built in-tree from kernel/platform/kernel-6.12 (manifest snippet
+# kernel-6.12.xml maps kernel/platform/kernel-6.12/common -> the S666LN tree).
+TARGET_KERNEL_VERSION := 6.12
+TARGET_KERNEL_PLATFORM_TARGET := S666LN
+TARGET_KERNEL_SOURCE := common/S666LN
+S666LN_KERNEL_TREE := kernel/platform/kernel-$(TARGET_KERNEL_VERSION)/$(TARGET_KERNEL_SOURCE)
+TARGET_DTB_LIST_WILDCARD := S666LN
+BOARD_KERNEL_IMAGE_NAME := Image.gz
 
-# Kernel modules
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/ramdisk/modules.load))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(KERNEL_PATH)/ramdisk/, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD))
+# No system_dlkm: mixed mode is off, and SYSTEM_KERNEL_DEPMOD_STAGING_DIR must name an existing, empty directory.
+TARGET_KERNEL_MIXED_MODE := false
+SYSTEM_KERNEL_DEPMOD_STAGING_DIR := $(DEVICE_PATH)/configs/depmod_empty
 
-# Also add recovery modules to vendor ramdisk
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/ramdisk/modules.load.recovery))
-RECOVERY_MODULES := $(addprefix $(KERNEL_PATH)/ramdisk/, $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
+BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES := true
+BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
-# Prevent duplicated entries (to solve duplicated build rules problem)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES) $(RECOVERY_MODULES))
+# Fail before packaging if repo sync left us with the generic common kernel.
+define s666ln-load-list
+$(strip $(or $(strip $(shell cat $(S666LN_KERNEL_TREE)/$(1))),$(error Missing or empty $(S666LN_KERNEL_TREE)/$(1); sync the RS4 kernel platform)))
+endef
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load)
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load.recovery)
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_dlkm.modules.load)
 
-# Vendor modules (installed to vendor_dlkm)
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_dlkm/modules.load))
-BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_dlkm/*.ko)
+$(foreach list,BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD,\
+    $(if $(filter panel_s666ln.ko,$($(list))),,$(error $(list) lacks panel_s666ln.ko; use the matching RS4 kernel)))
+
+BOOT_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
 
 # Graphics
 TARGET_USES_VULKAN := true
@@ -258,8 +265,6 @@ WIFI_HAL_INTERFACE_COMBINATIONS += ,{{{STA}, 1}, {{P2P}, 1}}
 WIFI_HAL_INTERFACE_COMBINATIONS += ,{{{STA}, 1}, {{NAN}, 1}}
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
-# Workaround to make lineage's soong generator work
-TARGET_KERNEL_SOURCE := $(COMMON_GKI_PATH)/kernel-headers
 
 # Inherit the proprietary files
 include vendor/itel/S666LN/BoardConfigVendor.mk

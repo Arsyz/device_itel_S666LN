@@ -41,7 +41,7 @@
   ],
   "CoolingDevices": [
     {
-      "Name": "thermal-devfreq-0",
+      "Name": "devfreq-13000000.mali",
       "Type": "GPU"
     },
     {

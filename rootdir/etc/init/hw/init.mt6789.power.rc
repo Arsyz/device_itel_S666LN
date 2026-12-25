@@ -30,8 +30,12 @@ on charger
     write /sys/devices/system/cpu/cpu7/online 0
 
 on property:vendor.all.modules.ready=1
-    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor "reflex"
-    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor "reflex"
+    # The 6.12 GKI kernel does not ship the reflex governor; use schedutil
+    # and keep the tunables the reflex switch replaced.
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor "schedutil"
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor "schedutil"
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/rate_limit_us 500
+    write /sys/devices/system/cpu/cpufreq/policy6/schedutil/rate_limit_us 500
 
 on init
     write /sys/devices/platform/soc/11270000.ufshci/clkgate_enable 0
@@ -64,14 +68,6 @@ on init
     write /proc/sys/kernel/sched_latency_ns 4000000
     write /proc/sys/kernel/sched_min_granularity_ns 500000
     write /proc/sys/kernel/sched_wakeup_granularity_ns 2000000
-
-    # GPU tuning
-    # Keep GED on the OPP table's own defaults. The previous write of
-    # loading_base_dvfs_step 259 is not a valid step for this 45-entry table
-    # (the table's own default is 4) and dvfs_loading_mode was being forced
-    # away from the mode the vendor GED config selects. Same fix as the one
-    # validated on lineage-24.0-rebase; dvfs_loading_mode is left untouched.
-    write /sys/kernel/ged/hal/loading_base_dvfs_step 4
 
 on post-fs-data
     # ZRAM Setup
@@ -135,6 +131,14 @@ on property:sys.boot_completed=1
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 0
     write /sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq 0
     write /sys/class/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq 0
+
+    # GPU tuning, once ged.ko is guaranteed to be loaded
+    # Keep GED on the OPP table's own defaults. The previous write of
+    # loading_base_dvfs_step 259 is not a valid step for this 45-entry table
+    # (the table's own default is 4) and dvfs_loading_mode was being forced
+    # away from the mode the vendor GED config selects. Same fix as the one
+    # validated on lineage-24.0-rebase; dvfs_loading_mode is left untouched.
+    write /sys/kernel/ged/hal/loading_base_dvfs_step 4
 
 # Configure clamps for standard task groups.
     # rt
@@ -208,13 +212,8 @@ on property:sys.boot_completed=1
     setprop vendor.powerhal.init 1
 
     # Latency tuning validated on-device (jank 0.52%, p99 19 ms on a full
-    # shade with 13 notifications): schedutil reacts within 100 us and falls
-    # back over 1000 us, the VM writes back less aggressively, and block
-    # devices prefetch more while keeping requests on the submitting CPU.
-    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/up_rate_limit_us 100
-    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/down_rate_limit_us 1000
-    write /sys/devices/system/cpu/cpufreq/policy6/schedutil/up_rate_limit_us 100
-    write /sys/devices/system/cpu/cpufreq/policy6/schedutil/down_rate_limit_us 1000
+    # shade with 13 notifications): the VM writes back less aggressively, and
+    # block devices prefetch more while keeping requests on the submitting CPU.
     write /proc/sys/vm/dirty_expire_centisecs 1250
     write /proc/sys/vm/dirty_writeback_centisecs 850
     write /proc/sys/vm/page-cluster 0

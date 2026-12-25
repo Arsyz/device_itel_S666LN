@@ -15,6 +15,15 @@ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 # Inherit from S666LN device
 $(call inherit-product, device/itel/S666LN/device.mk)
 
+# Opt in to Android boot diagnostics without disabling ADB authentication.
+ifeq ($(TARGET_BUILD_VARIANT):$(S666LN_BOOT_DEBUG),userdebug:1)
+ifneq ($(strip $(WITH_ADB_INSECURE)),)
+$(error Unset WITH_ADB_INSECURE for S666LN boot diagnostics)
+endif
+# build/make's add_json_bool treats any nonempty value as true.
+PRODUCT_NOT_DEBUGGABLE_IN_USERDEBUG :=
+endif
+
 BOARD_VENDOR := Itel
 PRODUCT_NAME := lineage_S666LN
 PRODUCT_DEVICE := S666LN
