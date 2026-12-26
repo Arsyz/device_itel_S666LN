@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<apns version="8">
+    <apn
+        mcc="510"
+        mnc="08"
+        carrier="IMS"
+        apn="ims"
+        bearer_bitmask="14|20"
+        carrier_id="788"
+        protocol="IPV4V6"
+        roaming_protocol="IPV4V6"
+        type="ims"
+    />
+    <apn
+        mcc="510"
+        mnc="21"
+        carrier="IMS"
+        apn="ims"
+        bearer_bitmask="14|20"
+        carrier_id="789"
+        protocol="IPV4V6"
+        roaming_protocol="IPV4V6"
+        type="ims"
+    />
+    <apn
+        mcc="510"
+        mnc="89"
+        carrier="IMS"
+        apn="ims"
+        bearer_bitmask="14|20"
+        carrier_id="1966"
+        protocol="IPV4V6"
+        roaming_protocol="IPV4V6"
+        type="ims"
+    />
+</apns>
