@@ -77,13 +77,13 @@ add_apns || {
 }
 # Never replace an existing kernel tree: it may hold another version or a local build.
 setup_kernel() {
-  local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel
+  local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt
   local branch=lineage-24.0-6.18
   if [[ ! -e "$path" ]]; then
     if git ls-remote --exit-code --heads "$repo" "$branch" >/dev/null 2>&1; then
       git clone --single-branch --depth 1 -b "$branch" "$repo" "$path" || return 1
     else
-      echo "S666LN: no published 6.18 kernel yet; stage one with tools/stage_kernel.py" >&2
+      echo "S666LN: cannot reach the 6.18 kernel at $repo ($branch)" >&2
       return 1
     fi
   fi

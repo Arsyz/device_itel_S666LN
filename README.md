@@ -2,13 +2,15 @@
 
 ## Android 17 QPR2 (cp4a): kernel 6.18
 
-Work in progress. This branch starts from `lineage-24.2` and expects a staged
-Linux 6.18 kernel in `device/itel/S666LN-kernel`. **No such kernel has been
-built yet**, so `lunch` stops with an error. Use `lineage-24.2` for the working
-6.12 kernel.
+Work in progress. **Kernel 6.18 builds, but it has never been booted on a
+phone.** Use `lineage-24.2` for the working 6.12 kernel.
 
-The 6.12 kernel is built inside the ROM tree. The MediaTek 6.18 modules need
-their own Kleaf workspace, so here the kernel is built first and staged:
+This branch uses a finished kernel in `device/itel/S666LN-kernel`, which
+`vendorsetup.sh` clones from
+[device_itel_S666LN-kernel-prebuilt](https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt/tree/lineage-24.0-6.18).
+The source is the `android17-6.18` branch of
+[android_kernel_itel_S666LN-6.12](https://github.com/Arsyz/android_kernel_itel_S666LN-6.12/tree/android17-6.18).
+To stage your own build instead:
 
 ```sh
 python3 device/itel/S666LN/tools/stage_kernel.py \
@@ -20,13 +22,11 @@ python3 device/itel/S666LN/tools/stage_kernel.py \
 
 The script stops if a listed module or a dependency is missing, if modules come
 from different builds, or if they are not built for 6.18. It never overwrites a
-directory. `vendorsetup.sh` clones the staged kernel once it is published, and
-leaves an existing kernel tree alone. The staging script was tested with the
-6.12 modules only.
+directory, and `vendorsetup.sh` leaves an existing kernel tree alone.
 
-The kernel work is based on
+The modules are our 6.12 modules ported to 6.18.
 [uvite64's S666LN port](https://github.com/uvite64/s666ln-kernel-manifest) of
-the MediaTek 6.18 device modules.
+the MediaTek 6.18 device modules served as a reference.
 
 Keep the vendor tree on `lineage-24.0-beta` for the RS4 firmware.
 
