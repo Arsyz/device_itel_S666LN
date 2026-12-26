@@ -32,6 +32,20 @@ if [[ ! -f vendor/itel/S666LN/S666LN-vendor.mk || ! -f vendor/itel/S666LN/BoardC
   failed=1
 fi
 
+# vendor/apn has no IMS APN for Axis, Indosat 510-21 and Tri. Its build merges
+# every *.xml in that folder and drops exact duplicates.
+add_apns() {
+  local src=device/itel/S666LN/configs/apn/S666LN-ID.xml dst=vendor/apn/S666LN-ID.xml
+  if ! grep -qs local_apns_conf vendor/apn/Android.bp; then
+    echo "S666LN: vendor/apn not found or uses another layout; skipping IMS APNs" >&2
+    return 0
+  fi
+  cmp -s "$src" "$dst" || cp "$src" "$dst"
+}
+add_apns || {
+  echo "S666LN: could not add the IMS APNs" >&2
+  failed=1
+}
 # Kleaf uses the ROM's tool revisions and repo-created symlinks.
 setup_kernel() {
   local base=kernel/platform/kernel-6.12 dt=device/itel/S666LN
