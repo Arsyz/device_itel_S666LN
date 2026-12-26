@@ -75,22 +75,37 @@ add_apns || {
   echo "S666LN: could not add the IMS APNs" >&2
   failed=1
 }
-# Never replace an existing kernel tree: it may hold another version or a local build.
+# The kernel is prebuilt, so the ROM build never compiles it. A clean clone of
+# our repository follows the published branch; anything else is left alone.
 setup_kernel() {
   local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt
-  local branch=lineage-24.0-6.18
-  if [[ ! -e "$path" ]]; then
-    if git ls-remote --exit-code --heads "$repo" "$branch" >/dev/null 2>&1; then
-      git clone --single-branch --depth 1 -b "$branch" "$repo" "$path" || return 1
-    else
-      echo "S666LN: cannot reach the 6.18 kernel at $repo ($branch)" >&2
+  local branch=lineage-24.0-6.18 version=6.18 ref url
+  ref=refs/remotes/origin/$branch
+  if [[ ! -e "$path" && ! -L "$path" ]]; then
+    git clone --single-branch --depth 1 -b "$branch" "$repo" "$path" || {
+      echo "S666LN: cannot clone the $version kernel; log in to GitHub with access to $repo" >&2
       return 1
+    }
+  elif [[ -e "$path/.git" ]] && url=$(git -C "$path" config remote.origin.url) &&
+      [[ "${url%.git}" == *github.com[/:]"${repo#*github.com/}" ]]; then
+    if [[ -n "$(git -C "$path" status --porcelain)" ]] ||
+        [[ "$(git -C "$path" rev-parse HEAD)" != "$(git -C "$path" rev-parse -q --verify '@{upstream}')" ]]; then
+      echo "S666LN: $path has local changes; not updating it" >&2
+    elif ! git -C "$path" fetch -q --depth 1 origin "+refs/heads/$branch:$ref"; then
+      echo "S666LN: cannot check for a newer kernel; keeping the current one" >&2
+    elif [[ "$(git -C "$path" rev-parse HEAD)" != "$(git -C "$path" rev-parse "$ref")" ||
+            "$(git -C "$path" symbolic-ref -q --short HEAD)" != "$branch" ]]; then
+      echo "S666LN: switching $path to the published $version kernel"
+      git -C "$path" remote set-branches --add origin "$branch" &&
+        git -C "$path" checkout -q -B "$branch" --track "origin/$branch" || return 1
     fi
   fi
-  [[ "$(cat "$path/version" 2>/dev/null)" == 6.18 ]] || {
-    echo "S666LN: $path does not hold a staged 6.18 kernel; move it away or restage it" >&2
+  [[ "$(cat "$path/version" 2>/dev/null)" == "$version" ]] || {
+    echo "S666LN: $path is not a staged $version kernel. Move it away and run this again:" >&2
+    echo "  mv $path ../S666LN-kernel.old" >&2
     return 1
   }
+  echo "S666LN: using prebuilt kernel $version ($(git -C "$path" log -1 --format=%h 2>/dev/null || echo local))"
 }
 setup_kernel || failed=1
 exit "$failed"

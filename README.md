@@ -10,6 +10,10 @@ This branch uses a finished kernel in `device/itel/S666LN-kernel`, which
 [device_itel_S666LN-kernel-prebuilt](https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt/tree/lineage-24.0-6.18).
 The source is the `android17-6.18` branch of
 [android_kernel_itel_S666LN-6.12](https://github.com/Arsyz/android_kernel_itel_S666LN-6.12/tree/android17-6.18).
+A clean clone of that
+repository follows the published kernel on every `. build/envsetup.sh`, also
+when you switch between the 6.12 and 6.18 branches. Local changes and other
+trees are left alone. The repository is private, so log in to GitHub first.
 To stage your own build instead:
 
 ```sh
@@ -22,7 +26,7 @@ python3 device/itel/S666LN/tools/stage_kernel.py \
 
 The script stops if a listed module or a dependency is missing, if modules come
 from different builds, or if they are not built for 6.18. It never overwrites a
-directory, and `vendorsetup.sh` leaves an existing kernel tree alone.
+directory.
 
 The modules are our 6.12 modules ported to 6.18.
 [uvite64's S666LN port](https://github.com/uvite64/s666ln-kernel-manifest) of
