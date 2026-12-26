@@ -75,61 +75,20 @@ add_apns || {
   echo "S666LN: could not add the IMS APNs" >&2
   failed=1
 }
-# Kleaf uses the ROM's tool revisions and repo-created symlinks.
+# Never replace an existing kernel tree: it may hold another version or a local build.
 setup_kernel() {
-  local base=kernel/platform/kernel-6.12 dt=device/itel/S666LN
-  local xml=.repo/local_manifests/rs4-kernel.xml projects path tmp
-  local -a missing=() options=()
-  [[ -d .repo ]] || { echo "S666LN: expected a repo checkout" >&2; return 1; }
-  projects=$(repo list -a -p) || return 1
-  if ! grep -Fxq "$base/common" <<< "$projects" ||
-     [[ ! -e "$base/common/.git" && ! -e "$xml" ]]; then
-    [[ ! -e "$xml" && ! -L "$xml" ]] || {
-      echo "S666LN: check existing $xml and manifest groups" >&2; return 1;
-    }
-    if grep -Fxq "$base/common" <<< "$projects"; then
-      options+=(--existing-platform)
-    elif grep -Fq "$base/" <<< "$projects"; then
-      echo "S666LN: incomplete kernel manifest; check $base" >&2
+  local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel
+  local branch=lineage-24.0-6.18
+  if [[ ! -e "$path" ]]; then
+    if git ls-remote --exit-code --heads "$repo" "$branch" >/dev/null 2>&1; then
+      git clone --single-branch --depth 1 -b "$branch" "$repo" "$path" || return 1
+    else
+      echo "S666LN: no published 6.18 kernel yet; stage one with tools/stage_kernel.py" >&2
       return 1
     fi
-    mkdir -p .repo/local_manifests || return 1
-    tmp=$(mktemp "$xml.XXXXXXXX") || return 1
-    if ! python3 "$dt/tools/kernel_manifest.py" "${options[@]}" > "$tmp" ||
-       ! ln "$tmp" "$xml"; then
-      rm -f "$tmp"
-      return 1
-    fi
-    rm -f "$tmp"
-    projects=$(repo list -a -p) || return 1
   fi
-  for path in common build/kernel; do
-    grep -Fxq "$base/$path" <<< "$projects" || {
-      echo "S666LN: missing manifest project $base/$path" >&2; return 1;
-    }
-  done
-  while IFS= read -r path; do
-    [[ "$path" == "$base/"* ]] || continue
-    [[ -e "$path/.git" ]] && continue
-    if [[ -L "$path" || ( -e "$path" && -n "$(ls -A "$path")" ) ]]; then
-      echo "S666LN: refusing to overwrite $path" >&2
-      return 1
-    fi
-    missing+=("$path")
-  done <<< "$projects"
-  if (( ${#missing[@]} )); then
-    # Even a targeted sync can prune projects removed from the manifest.
-    if { [[ -d "$dt/.git" && ! -L "$dt/.git" ]] && grep -Fxq "$dt" <<< "$projects"; } ||
-       { grep -Fxq "$dt" .repo/project.list 2>/dev/null && ! grep -Fxq "$dt" <<< "$projects"; }; then
-      echo "S666LN: conflicting DT registration; skipping sync to protect $dt" >&2
-      return 1
-    fi
-    echo "S666LN: syncing ${#missing[@]} missing kernel projects"
-    repo sync -c -j8 --fail-fast --no-manifest-update "${missing[@]}" || return 1
-  fi
-  [[ -x "$base/tools/bazel" && -s "$base/common/S666LN/vendor_boot.modules.load" &&
-     -f "$base/common/S666LN/modules/panel_s666ln/panel_s666ln.c" ]] || {
-    echo "S666LN: incomplete Kleaf workspace or wrong RS4 common checkout" >&2
+  [[ "$(cat "$path/version" 2>/dev/null)" == 6.18 ]] || {
+    echo "S666LN: $path does not hold a staged 6.18 kernel; move it away or restage it" >&2
     return 1
   }
 }
