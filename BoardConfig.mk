@@ -104,7 +104,7 @@ BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
 # Fail before packaging if the staged kernel is missing or from another version.
 ifneq ($(strip $(shell cat $(S666LN_KERNEL_PATH)/version 2>/dev/null)),$(TARGET_KERNEL_VERSION))
-$(error $(S666LN_KERNEL_PATH) has no staged $(TARGET_KERNEL_VERSION) kernel; see $(DEVICE_PATH)/README.md)
+$(error $(S666LN_KERNEL_PATH) has no staged $(TARGET_KERNEL_VERSION) kernel; run . build/envsetup.sh again)
 endif
 define s666ln-load-list
 $(strip $(or $(strip $(shell cat $(S666LN_KERNEL_PATH)/$(1))),$(error Missing or empty $(S666LN_KERNEL_PATH)/$(1))))
