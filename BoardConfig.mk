@@ -5,6 +5,7 @@
 #
 
 DEVICE_PATH := device/itel/S666LN
+S666LN_KERNEL_PATH := $(DEVICE_PATH)-kernel
 CONFIGS_PATH := $(DEVICE_PATH)/configs
 
 # Architecture
@@ -47,8 +48,6 @@ BOARD_BOOT_HEADER_VERSION := 4
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_KERNEL_SEPARATED_DTBO := true
-# Remove the stale dtbo.img before Soong runs its globs, so the glob result stays unchanged and the analysis is not repeated.
-$(shell rm -f $(or $(OUT_DIR),out)/target/product/S666LN/obj/DTBO_OBJ/arch/arm64/boot/dtbo.img)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_CMDLINE += bootopt=64S3,32N2,64N2
 BOARD_KERNEL_CMDLINE += deferred_probe_timeout=3
@@ -94,35 +93,33 @@ TARGET_USES_VULKAN := true
 
 
 # Kernel
-# LineageOS kernel-platform (Kleaf) build: Image.gz, DTB and all modules are
-# built in-tree from kernel/platform/kernel-6.12 (manifest snippet
-# kernel-6.12.xml maps kernel/platform/kernel-6.12/common -> the S666LN tree).
-TARGET_KERNEL_VERSION := 6.12
-TARGET_KERNEL_PLATFORM_TARGET := S666LN
-TARGET_KERNEL_SOURCE := common/S666LN
-S666LN_KERNEL_TREE := kernel/platform/kernel-$(TARGET_KERNEL_VERSION)/$(TARGET_KERNEL_SOURCE)
-TARGET_DTB_LIST_WILDCARD := S666LN
-BOARD_KERNEL_IMAGE_NAME := Image.gz
-
-# No system_dlkm: mixed mode is off, and SYSTEM_KERNEL_DEPMOD_STAGING_DIR must name an existing, empty directory.
-TARGET_KERNEL_MIXED_MODE := false
-SYSTEM_KERNEL_DEPMOD_STAGING_DIR := $(DEVICE_PATH)/configs/depmod_empty
+# Linux 6.18 is built in its own Kleaf workspace and staged by
+# tools/stage_kernel.py. device.mk copies Image.gz.
+TARGET_NO_KERNEL_OVERRIDE := true
+TARGET_KERNEL_VERSION := 6.18
+# The Soong header generator runs "make headers_install" here.
+TARGET_KERNEL_SOURCE := $(S666LN_KERNEL_PATH)/kernel-headers
+BOARD_PREBUILT_DTBIMAGE_DIR := $(S666LN_KERNEL_PATH)/dtb
+BOARD_PREBUILT_DTBOIMAGE := $(S666LN_KERNEL_PATH)/dtbo.img
 
 BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES := true
 BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
 
-# Fail before packaging if repo sync left us with the generic common kernel.
+# Fail before packaging if the staged kernel is missing or from another version.
+ifneq ($(strip $(shell cat $(S666LN_KERNEL_PATH)/version 2>/dev/null)),$(TARGET_KERNEL_VERSION))
+$(error $(S666LN_KERNEL_PATH) has no staged $(TARGET_KERNEL_VERSION) kernel; run . build/envsetup.sh again)
+endif
 define s666ln-load-list
-$(strip $(or $(strip $(shell cat $(S666LN_KERNEL_TREE)/$(1))),$(error Missing or empty $(S666LN_KERNEL_TREE)/$(1); sync the RS4 kernel platform)))
+$(strip $(or $(strip $(shell cat $(S666LN_KERNEL_PATH)/$(1))),$(error Missing or empty $(S666LN_KERNEL_PATH)/$(1))))
 endef
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load)
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_boot.modules.load.recovery)
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(call s666ln-load-list,vendor_dlkm.modules.load)
 
-$(foreach list,BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD,\
-    $(if $(filter panel_s666ln.ko,$($(list))),,$(error $(list) lacks panel_s666ln.ko; use the matching RS4 kernel)))
-
-BOOT_KERNEL_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
+# The ramdisk also needs dependencies that are not in the load lists.
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(S666LN_KERNEL_PATH)/modules/,$(call s666ln-load-list,vendor_boot.modules))
+# /lib/modules is gone once Android runs, so vendor_dlkm carries every module.
+BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(S666LN_KERNEL_PATH)/modules/*.ko)
 
 # Graphics
 TARGET_USES_VULKAN := true
