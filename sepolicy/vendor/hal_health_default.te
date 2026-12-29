@@ -3,3 +3,6 @@ allow hal_health_default sysfs_battery:dir search;
 allow hal_health_default sysfs_batteryinfo:file { getattr open read };
 allow hal_health_default sysfs_batteryinfo:dir search;
 allow hal_health_default sysfs:file read;
+
+# The sensor driver exposes sar_cali as a power supply; it is not a battery.
+dontaudit hal_health_default sysfs:file open;
