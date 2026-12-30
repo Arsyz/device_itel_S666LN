@@ -314,6 +314,7 @@ ro.vendor.mtk.sensor.support=yes
 debug.sf.auto_latch_unsignaled=1
 debug.sf.defer_refresh_rate_when_off=1
 debug.renderengine.blur_algorithm=kawase2_fix_aliasing
+debug.renderengine.preallocate_blur_buffers=false
 debug.sf.enable_egl_image_tracker=0
 debug.sf.enable_gl_backpressure=1
 debug.sf.enable_hwc_vds=0
