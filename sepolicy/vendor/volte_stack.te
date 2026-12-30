@@ -1,0 +1,2 @@
+# netlink_xperm replaces nlmsg_read/nlmsg_write with nlmsg
+allow volte_stack self:netlink_xfrm_socket nlmsg;

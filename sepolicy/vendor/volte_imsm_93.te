@@ -1,0 +1,3 @@
+# RTM_GETLINK, RTM_NEWROUTE, RTM_DELROUTE, RTM_NEWRULE, RTM_DELRULE
+allow volte_imsm_93 self:netlink_route_socket nlmsg;
+allowxperm volte_imsm_93 self:netlink_route_socket nlmsg { 0x12 0x18 0x19 0x20 0x21 };
