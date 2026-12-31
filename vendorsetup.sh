@@ -79,7 +79,7 @@ add_apns || {
 # our repository follows the published branch; anything else is left alone.
 setup_kernel() {
   local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt
-  local branch=lineage-24.0-6.18 version=6.18 ref url
+  local branch=lineage-24.0-7.3 version=7.3 ref url
   ref=refs/remotes/origin/$branch
   if [[ ! -e "$path" && ! -L "$path" ]]; then
     git clone --single-branch --depth 1 -b "$branch" "$repo" "$path" || {

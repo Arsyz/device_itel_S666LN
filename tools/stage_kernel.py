@@ -47,7 +47,7 @@ def main():
     parser.add_argument("--lists", type=Path, required=True,
                         help="Directory with the three *.modules.load files")
     parser.add_argument("--out", type=Path, required=True, help="New directory to create")
-    parser.add_argument("--version", default="6.18")
+    parser.add_argument("--version", default="7.3")
     args = parser.parse_args()
     if args.out.exists():
         raise SystemExit(f"{args.out} exists; choose a new directory")

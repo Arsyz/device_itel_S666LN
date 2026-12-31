@@ -90,10 +90,10 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,tru
 
 
 # Kernel
-# Linux 6.18 is built in its own Kleaf workspace and staged by
+# Linux 7.3 is built from its own source tree and staged by
 # tools/stage_kernel.py. device.mk copies Image.gz.
 TARGET_NO_KERNEL_OVERRIDE := true
-TARGET_KERNEL_VERSION := 6.18
+TARGET_KERNEL_VERSION := 7.3
 # The Soong header generator runs "make headers_install" here.
 TARGET_KERNEL_SOURCE := $(S666LN_KERNEL_PATH)/kernel-headers
 BOARD_PREBUILT_DTBIMAGE_DIR := $(S666LN_KERNEL_PATH)/dtb
