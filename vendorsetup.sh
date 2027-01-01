@@ -20,7 +20,7 @@ clone_missing() {
   }
 }
 
-clone_missing vendor/itel/S666LN Arsyz/vendor_itel_S666LN lineage-24.0-beta
+clone_missing vendor/itel/S666LN Arsyz/vendor_itel_S666LN lineage-24.0
 clone_missing hardware/mediatek MillenniumOSS/android_hardware_mediatek seventeen
 clone_missing hardware/millennium MillenniumOSS/android_hardware_millennium seventeen
 clone_missing vendor/mediatek/ims MillenniumOSS/android_vendor_mediatek_ims seventeen
@@ -57,7 +57,7 @@ fix_qpr2 || {
 }
 
 if [[ ! -f vendor/itel/S666LN/S666LN-vendor.mk || ! -f vendor/itel/S666LN/BoardConfigVendor.mk ]]; then
-  echo "S666LN: incomplete vendor/itel/S666LN; check the lineage-24.0-beta checkout." >&2
+  echo "S666LN: incomplete vendor/itel/S666LN; check the lineage-24.0 checkout." >&2
   failed=1
 fi
 
@@ -78,7 +78,7 @@ add_apns || {
 # The kernel is prebuilt, so the ROM build never compiles it. A clean clone of
 # our repository follows the published branch; anything else is left alone.
 setup_kernel() {
-  local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel-prebuilt
+  local path=device/itel/S666LN-kernel repo=https://github.com/Arsyz/device_itel_S666LN-kernel
   local branch=lineage-24.0-6.18 version=6.18 ref url
   ref=refs/remotes/origin/$branch
   if [[ ! -e "$path" && ! -L "$path" ]]; then
